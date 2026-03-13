@@ -1,0 +1,217 @@
+{% extends "base.html" %}
+{% block title %}Kirish — CodeQuest{% endblock %}
+{% block extra_css %}
+<style>
+/* ── Animated bg particles ── */
+.particle { position:fixed; border-radius:50%; pointer-events:none;
+  animation:particle-rise linear infinite; opacity:0; z-index:0; }
+
+/* ── Float code lines ── */
+.float-code { position:fixed; z-index:1; color:rgba(0,245,212,0.055);
+  font-family:'Fira Code',monospace; font-size:.72rem; white-space:nowrap;
+  pointer-events:none; animation:float-right linear infinite; }
+@keyframes float-right {
+  from{transform:translateX(-120px);opacity:0}
+  5%{opacity:1} 95%{opacity:.4}
+  to{transform:translateX(calc(100vw + 120px));opacity:0}
+}
+
+/* ── Logo glow ── */
+.logo-glow {
+  width:84px; height:84px; border-radius:50%; margin:0 auto 18px;
+  background:radial-gradient(circle, rgba(0,245,212,0.22), transparent 68%);
+  display:flex; align-items:center; justify-content:center;
+  animation:pulse-logo 3s ease-in-out infinite;
+  position:relative;
+}
+@keyframes pulse-logo{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
+.logo-glow svg { width:64px; height:64px; }
+.logo-title {
+  font-family:'Orbitron',sans-serif; font-size:2rem; font-weight:900;
+  background:linear-gradient(135deg,var(--accent1),var(--accent2),var(--accent3));
+  -webkit-background-clip:text; -webkit-text-fill-color:transparent;
+  background-clip:text; letter-spacing:2px;
+}
+.logo-sub { font-size:.78rem; color:var(--muted); letter-spacing:3px;
+  text-transform:uppercase; margin-top:4px; }
+
+/* ── Stats bar ── */
+.stats-row { display:flex; gap:14px; margin-top:20px; }
+.stat-item { flex:1; text-align:center; padding:12px;
+  background:rgba(0,0,0,0.28); border:1px solid rgba(255,255,255,0.06);
+  border-radius:12px; }
+.stat-n { font-family:'Orbitron',sans-serif; font-size:1.1rem; font-weight:700; color:var(--accent1); }
+.stat-l { font-size:.65rem; color:var(--muted); letter-spacing:1px; margin-top:2px; }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Particles -->
+<div id="particles-wrap" style="position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none"></div>
+
+<!-- Float code lines -->
+<div class="float-code" style="top:14%;animation-delay:0s;animation-duration:20s">for i in range(10): print(f"Daraja {i}")</div>
+<div class="float-code" style="top:38%;animation-delay:7s;animation-duration:24s">def solve(arr): return sorted(arr, key=lambda x: x[1])</div>
+<div class="float-code" style="top:60%;animation-delay:3s;animation-duration:17s">console.log("O'yin boshlandi! 🎮");</div>
+<div class="float-code" style="top:80%;animation-delay:11s;animation-duration:22s">SELECT * FROM games WHERE difficulty = 'master'</div>
+
+<div class="min-vh-100 d-flex align-items-center justify-content-center py-4"
+     style="position:relative;z-index:5">
+  <div style="width:100%;max-width:460px;padding:0 16px">
+
+    <!-- Logo -->
+    <div class="text-center mb-4 anim-fade-scale">
+      <div class="logo-glow">
+        <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="32" cy="32" r="30" stroke="url(#lg1)" stroke-width="1.5"/>
+          <path d="M20 28L13 32L20 36" stroke="#00f5d4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M44 28L51 32L44 36" stroke="#8b5cf6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M28 22L36 42" stroke="url(#lg2)" stroke-width="2" stroke-linecap="round"/>
+          <circle cx="32" cy="32" r="4" fill="url(#lg3)"/>
+          <defs>
+            <linearGradient id="lg1" x1="0" y1="0" x2="64" y2="64">
+              <stop offset="0%" stop-color="#00f5d4"/><stop offset="100%" stop-color="#8b5cf6"/>
+            </linearGradient>
+            <linearGradient id="lg2" x1="0" y1="0" x2="8" y2="20">
+              <stop offset="0%" stop-color="#f472b6"/><stop offset="100%" stop-color="#00f5d4"/>
+            </linearGradient>
+            <radialGradient id="lg3">
+              <stop offset="0%" stop-color="#f472b6"/><stop offset="100%" stop-color="#8b5cf6"/>
+            </radialGradient>
+          </defs>
+        </svg>
+      </div>
+      <div class="logo-title">CodeQuest</div>
+      <div class="logo-sub">Dasturlashni o'yin orqali o'rgan</div>
+    </div>
+
+    <!-- Auth Card -->
+    <div class="auth-card p-4 anim-fade-up" style="animation-delay:.1s">
+
+      <!-- Role tabs -->
+      <div class="role-tabs">
+        <button class="role-tab {% if not request.GET.admin %}active{% endif %}"
+                onclick="switchRole('student',this)" id="tab-student">
+          👨‍🎓 Talaba
+        </button>
+        <button class="role-tab {% if request.GET.admin %}active{% endif %}"
+                onclick="switchRole('admin',this)" id="tab-admin">
+          ⚙️ Admin
+        </button>
+      </div>
+
+      {% if form.non_field_errors %}
+      <div class="mb-3 p-3 rounded-3"
+           style="background:rgba(248,113,113,0.10);border:1px solid rgba(248,113,113,0.28);color:#fca5a5;font-size:.85rem">
+        ⚠️ {{ form.non_field_errors.0 }}
+      </div>
+      {% endif %}
+
+      <form method="post" novalidate>
+        {% csrf_token %}
+
+        <!-- Username -->
+        <div class="mb-3">
+          <label class="form-label">Foydalanuvchi nomi</label>
+          <div class="position-relative">
+            <span class="position-absolute" style="left:14px;top:50%;transform:translateY(-50%);font-size:1rem;color:var(--muted)">👤</span>
+            <input type="text" name="username"
+                   class="form-control" style="padding-left:42px"
+                   placeholder="username kiriting..."
+                   value="{{ form.username.value|default:'' }}" autocomplete="off" required>
+          </div>
+          {% if form.username.errors %}
+          <div class="text-danger small mt-1">{{ form.username.errors.0 }}</div>
+          {% endif %}
+        </div>
+
+        <!-- Password -->
+        <div class="mb-3">
+          <label class="form-label">Parol</label>
+          <div class="position-relative">
+            <span class="position-absolute" style="left:14px;top:50%;transform:translateY(-50%);font-size:1rem;color:var(--muted)">🔒</span>
+            <input type="password" name="password"
+                   class="form-control" style="padding-left:42px"
+                   placeholder="parolni kiriting..." required>
+          </div>
+          {% if form.password.errors %}
+          <div class="text-danger small mt-1">{{ form.password.errors.0 }}</div>
+          {% endif %}
+        </div>
+
+        <button type="submit" class="btn btn-glow w-100 py-3 mt-1">
+          KIRISH →
+        </button>
+      </form>
+
+      <div class="text-center mt-4 small" id="reg-link"
+           {% if request.GET.admin %}style="display:none"{% endif %}>
+        <span class="text-muted">Hisobingiz yo'qmi?</span>
+        <a href="{% url 'register' %}" class="text-accent1 fw-semibold ms-1">Ro'yxatdan o'ting</a>
+      </div>
+    </div>
+
+    <!-- Stats bar -->
+    <div class="stats-row anim-fade-up" style="animation-delay:.2s">
+      <div class="stat-item">
+        <div class="stat-n" id="s-users">–</div>
+        <div class="stat-l">TALABALAR</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-n" id="s-games">9+</div>
+        <div class="stat-l">O'YINLAR</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-n" id="s-xp">–</div>
+        <div class="stat-l">JAMI XP</div>
+      </div>
+    </div>
+
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Role tabs
+function switchRole(role, el) {
+  document.querySelectorAll('.role-tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  const regLink = document.getElementById('reg-link');
+  if (role === 'admin') {
+    if (regLink) regLink.style.display = 'none';
+  } else {
+    if (regLink) regLink.style.display = 'block';
+  }
+}
+
+// Animated particles
+(function() {
+  const wrap = document.getElementById('particles-wrap');
+  const colors = ['#00f5d4','#8b5cf6','#f472b6'];
+  for (let i = 0; i < 35; i++) {
+    const p = document.createElement('div');
+    p.className = 'particle';
+    const size = Math.random() * 3 + 1;
+    p.style.cssText = `
+      left:${Math.random()*100}%;
+      width:${size}px; height:${size}px;
+      animation-duration:${Math.random()*14+8}s;
+      animation-delay:${Math.random()*12}s;
+      background:${colors[Math.floor(Math.random()*3)]};
+    `;
+    wrap.appendChild(p);
+  }
+})();
+
+// Fetch stats via AJAX (simple fetch to avoid showing real data pre-login)
+fetch('/api/stats/', {credentials:'same-origin'})
+  .then(r => r.ok ? r.json() : null)
+  .then(d => {
+    if (d) {
+      document.getElementById('s-users').textContent = d.students || '–';
+      document.getElementById('s-xp').textContent    = (d.total_xp || 0) > 999 ? Math.round((d.total_xp||0)/1000)+'K' : (d.total_xp || 0);
+    }
+  }).catch(() => {});
+</script>
+{% endblock %}

@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block title %}{{ profile_user.username }} — Profile{% endblock %}
+{% block content %}
+<div class="container py-4" style="max-width:900px">
+  <div class="gc-card p-4 rounded-4 mb-4">
+    <div class="row align-items-center">
+      <div class="col-auto">
+        <img src="{{ profile_user.get_avatar_url }}" class="rounded-circle border border-3 border-warning"
+          width="100" height="100" style="object-fit:cover" onerror="this.src='/static/images/default_avatar.png'">
+      </div>
+      <div class="col">
+        <h2 class="mb-1">{{ profile_user.get_full_name|default:profile_user.username }}</h2>
+        <p class="text-muted mb-2">@{{ profile_user.username }} · {{ profile_user.get_role_display }}</p>
+        <div class="d-flex gap-2 flex-wrap">
+          <span class="badge level-badge level-{{ profile_user.level|lower }} fs-6">{{ profile_user.level }}</span>
+          <span class="badge bg-secondary"><i class="bi bi-lightning me-1"></i>{{ profile_user.xp }} XP</span>
+          <span class="badge bg-danger"><i class="bi bi-fire me-1"></i>{{ profile_user.streak_days }} streak</span>
+        </div>
+      </div>
+      {% if is_own_profile %}
+      <div class="col-auto">
+        <a href="{% url 'profile_edit' %}" class="btn btn-outline-warning"><i class="bi bi-pencil me-2"></i>Tahrirlash</a>
+      </div>
+      {% endif %}
+    </div>
+    {% if profile_user.bio %}
+    <p class="text-muted mt-3 mb-0">{{ profile_user.bio }}</p>
+    {% endif %}
+  </div>
+
+  <!-- Stats -->
+  <div class="row g-3 mb-4">
+    <div class="col-4">
+      <div class="gc-stat-card text-center p-3 rounded-3">
+        <div class="fs-3 fw-bold text-warning">{{ profile_user.total_lessons_completed }}</div>
+        <div class="text-muted small">Darslar</div>
+      </div>
+    </div>
+    <div class="col-4">
+      <div class="gc-stat-card text-center p-3 rounded-3">
+        <div class="fs-3 fw-bold text-success">{{ profile_user.total_challenges_solved }}</div>
+        <div class="text-muted small">Topshiriqlar</div>
+      </div>
+    </div>
+    <div class="col-4">
+      <div class="gc-stat-card text-center p-3 rounded-3">
+        <div class="fs-3 fw-bold text-info">{{ profile_user.total_quizzes_passed }}</div>
+        <div class="text-muted small">Testlar</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Badges -->
+  <div class="gc-card p-4 rounded-4 mb-4">
+    <h5 class="mb-3"><i class="bi bi-award text-warning me-2"></i>Nishonlar ({{ badges.count }})</h5>
+    <div class="d-flex flex-wrap gap-3">
+      {% for ub in badges %}
+      <div class="text-center" title="{{ ub.badge.name }}">
+        <div class="badge-icon rounded-3 p-3 mb-1" style="background:rgba(255,193,7,0.15);border:1px solid rgba(255,193,7,0.3)">
+          <i class="bi {{ ub.badge.icon }} fs-3 text-warning"></i>
+        </div>
+        <div class="small text-muted">{{ ub.badge.name }}</div>
+      </div>
+      {% empty %}
+      <p class="text-muted">Hali nishon yo'q. O'rganishda davom eting!</p>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- XP History -->
+  <div class="gc-card p-4 rounded-4">
+    <h5 class="mb-3"><i class="bi bi-lightning text-warning me-2"></i>XP tarixi</h5>
+    {% for log in xp_logs %}
+    <div class="d-flex justify-content-between align-items-center mb-2 pb-2 border-bottom border-secondary">
+      <span class="small">{{ log.reason }}</span>
+      <div class="d-flex align-items-center gap-2">
+        <span class="badge bg-warning text-dark">+{{ log.amount }}</span>
+        <span class="text-muted" style="font-size:0.75rem">{{ log.created_at|date:"M d, H:i" }}</span>
+      </div>
+    </div>
+    {% empty %}
+    <p class="text-muted">Hali XP tarixi yo'q.</p>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

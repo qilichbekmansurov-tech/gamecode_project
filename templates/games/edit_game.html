@@ -1,0 +1,71 @@
+{% extends 'base.html' %}
+{% block title %}O'yinni Tahrirlash{% endblock %}
+{% block content %}
+<div class="page-header" style="display:flex;align-items:center;gap:16px">
+  <a href="{% url 'admin_game_list' %}" style="color:var(--text-secondary);text-decoration:none">← Orqaga</a>
+  <div>
+    <h1 class="page-title">✏️ O'yinni Tahrirlash</h1>
+    <p class="page-subtitle">{{ game.title }}</p>
+  </div>
+</div>
+{% if messages %}{% for m in messages %}<div class="alert alert-success">✅ {{m}}</div>{% endfor %}{% endif %}
+<form method="post" enctype="multipart/form-data">{% csrf_token %}
+<div class="grid-2">
+  <div>
+    <div class="glass-card" style="padding:28px;margin-bottom:24px">
+      <h3 style="font-size:16px;font-weight:600;margin-bottom:20px">📝 Asosiy Ma'lumotlar</h3>
+      <div class="form-group"><label class="form-label">O'yin nomi</label><input type="text" name="title" class="form-control" value="{{ game.title }}" required></div>
+      <div class="form-group"><label class="form-label">Tavsif</label><textarea name="description" class="form-control" required style="min-height:80px">{{ game.description }}</textarea></div>
+      <div class="form-group"><label class="form-label">Kategoriya</label>
+        <select name="category" class="form-control">
+          {% for cat in categories %}<option value="{{ cat.id }}" {% if cat.id == game.category.id %}selected{% endif %}>{{ cat.icon }} {{ cat.name }}</option>{% endfor %}
+        </select>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+        <div class="form-group"><label class="form-label">Qiyinlik</label>
+          <select name="difficulty" class="form-control">
+            <option value="easy" {% if game.difficulty == 'easy' %}selected{% endif %}>🟢 Oson</option>
+            <option value="medium" {% if game.difficulty == 'medium' %}selected{% endif %}>🟡 O'rta</option>
+            <option value="hard" {% if game.difficulty == 'hard' %}selected{% endif %}>🔴 Qiyin</option>
+          </select>
+        </div>
+        <div class="form-group"><label class="form-label">Dasturlash Tili</label>
+          <select name="language" class="form-control">
+            <option value="python" {% if game.language == 'python' %}selected{% endif %}>Python</option>
+            <option value="javascript" {% if game.language == 'javascript' %}selected{% endif %}>JavaScript</option>
+            <option value="html" {% if game.language == 'html' %}selected{% endif %}>HTML/CSS</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group"><label class="form-label">Ball Mukofoti</label><input type="number" name="points_reward" class="form-control" value="{{ game.points_reward }}"></div>
+      <div class="form-group">
+        <label class="form-label" style="display:flex;align-items:center;gap:10px">
+          <input type="checkbox" name="is_active" {% if game.is_active %}checked{% endif %} style="width:16px;height:16px;accent-color:var(--primary)">
+          Faol holat
+        </label>
+      </div>
+      <div class="form-group"><label class="form-label">Rasm (ixtiyoriy)</label><input type="file" name="thumbnail" class="form-control" accept="image/*"></div>
+    </div>
+  </div>
+  <div>
+    <div class="glass-card" style="padding:28px">
+      <h3 style="font-size:16px;font-weight:600;margin-bottom:20px">🎯 O'yin Kodi</h3>
+      <div class="form-group"><label class="form-label">Topshiriq matni</label><textarea name="instructions" class="form-control" style="min-height:100px" required>{{ game.instructions }}</textarea></div>
+      <div class="form-group"><label class="form-label">Kod shabloni</label>
+        <div class="code-editor-wrapper"><div class="code-editor-header"><div class="code-dots"><div class="code-dot red"></div><div class="code-dot yellow"></div><div class="code-dot green"></div></div></div>
+        <textarea name="code_template" class="code-editor" style="min-height:100px">{{ game.code_template }}</textarea></div>
+      </div>
+      <div class="form-group"><label class="form-label">To'g'ri yechim</label>
+        <div class="code-editor-wrapper"><div class="code-editor-header"><div class="code-dots"><div class="code-dot red"></div><div class="code-dot yellow"></div><div class="code-dot green"></div></div><span style="font-size:12px;color:var(--success)">Solution</span></div>
+        <textarea name="solution" class="code-editor" style="min-height:100px" required>{{ game.solution }}</textarea></div>
+      </div>
+      <div class="form-group"><label class="form-label">Maslahatlar</label><textarea name="hints" class="form-control" style="min-height:80px">{{ game.hints }}</textarea></div>
+    </div>
+  </div>
+</div>
+<div style="display:flex;gap:16px;justify-content:flex-end;margin-top:24px">
+  <a href="{% url 'admin_game_list' %}" class="btn btn-secondary btn-lg">Bekor qilish</a>
+  <button type="submit" class="btn btn-primary btn-lg">💾 Saqlash</button>
+</div>
+</form>
+{% endblock %}

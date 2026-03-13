@@ -1,0 +1,35 @@
+{% extends 'base.html' %}
+{% block title %}Talabalar{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1 class="page-title">👥 Talabalar Ro'yxati</h1>
+  <p class="page-subtitle">Barcha ro'yxatdan o'tgan talabalar</p>
+</div>
+<div class="glass-card" style="overflow:hidden">
+  <div class="table-wrapper">
+    <table>
+      <thead><tr><th>#</th><th>Foydalanuvchi</th><th>To'liq ism</th><th>Email</th><th>Ball</th><th>Daraja</th><th>Qo'shilgan sana</th></tr></thead>
+      <tbody>
+        {% for student in students %}
+        <tr>
+          <td>{{ forloop.counter }}</td>
+          <td>
+            <div style="display:flex;align-items:center;gap:10px">
+              <div class="user-avatar" style="width:32px;height:32px;font-size:13px">{{ student.username|first|upper }}</div>
+              <strong>{{ student.username }}</strong>
+            </div>
+          </td>
+          <td>{{ student.full_name|default:"-" }}</td>
+          <td style="color:var(--text-secondary)">{{ student.email|default:"-" }}</td>
+          <td style="color:var(--warning);font-weight:600">{{ student.points }} ⭐</td>
+          <td><span class="badge badge-primary">{{ student.level }}</span></td>
+          <td style="color:var(--text-secondary);font-size:12px">{{ student.date_joined|date:"d.m.Y" }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="7" style="text-align:center;padding:48px;color:var(--text-secondary)">Hali talabalar yo'q</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

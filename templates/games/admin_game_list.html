@@ -1,0 +1,64 @@
+{% extends 'base.html' %}
+{% block title %}O'yinlar Boshqaruvi{% endblock %}
+{% block content %}
+<div class="page-header" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:16px">
+  <div>
+    <h1 class="page-title">🎮 O'yinlar Boshqaruvi</h1>
+    <p class="page-subtitle">Barcha o'yinlarni ko'rish va tahrirlash</p>
+  </div>
+  <a href="{% url 'add_game' %}" class="btn btn-primary btn-lg">➕ Yangi O'yin Qo'shish</a>
+</div>
+
+{% if messages %}{% for m in messages %}<div class="alert alert-success">✅ {{m}}</div>{% endfor %}{% endif %}
+
+<div class="glass-card" style="overflow:hidden">
+  <div class="table-wrapper">
+    <table>
+      <thead><tr>
+        <th>O'yin Nomi</th><th>Kategoriya</th><th>Til</th><th>Daraja</th><th>Ball</th><th>O'yinlar</th><th>Status</th><th>Amallar</th>
+      </tr></thead>
+      <tbody>
+        {% for game in games %}
+        <tr>
+          <td><strong>{{ game.title }}</strong></td>
+          <td>{{ game.category.icon }} {{ game.category.name }}</td>
+          <td><span class="game-language-badge">{{ game.language }}</span></td>
+          <td><span class="game-difficulty difficulty-{{ game.difficulty }}">{{ game.get_difficulty_display }}</span></td>
+          <td style="color:var(--warning);font-weight:600">{{ game.points_reward }}⭐</td>
+          <td>{{ game.plays_count }}</td>
+          <td><span class="badge {% if game.is_active %}badge-success{% else %}badge-danger{% endif %}">{% if game.is_active %}Faol{% else %}Nofaol{% endif %}</span></td>
+          <td>
+            <div style="display:flex;gap:8px">
+              <a href="{% url 'edit_game' game.id %}" class="btn btn-sm btn-secondary">✏️</a>
+              <button onclick="deleteGame({{ game.id }}, '{{ game.title|escapejs }}')" class="btn btn-sm btn-danger">🗑️</button>
+            </div>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="8" style="text-align:center;padding:48px;color:var(--text-secondary)">Hali o'yinlar yo'q. <a href="{% url 'add_game' %}" style="color:var(--primary-light)">Qo'shish →</a></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+async function deleteGame(id, title){
+  if(!confirm('"'+title+'" o\'yinini o\'chirmoqchimisiz?')) return;
+  try {
+    const r = await fetch('/admin-panel/games/'+id+'/delete/',{
+      method:'POST',
+      headers:{'X-CSRFToken':getCsrf(),'Content-Type':'application/json'}
+    });
+    const data = await r.json();
+    if(r.ok && data.success){
+      showNotif('O\'yin muvaffaqiyatli o\'chirildi ✅');
+      setTimeout(()=>location.reload(),1200);
+    } else {
+      showNotif(data.error || 'Xatolik yuz berdi','error');
+    }
+  } catch(e) {
+    showNotif('Server bilan bog\'lanishda xatolik','error');
+  }
+}
+{% endblock %}

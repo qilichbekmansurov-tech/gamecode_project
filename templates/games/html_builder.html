@@ -1,0 +1,265 @@
+{% extends "base.html" %}
+{% block title %}Veb-sahifa Qur — CodeLearn{% endblock %}
+{% block extra_css %}
+<style>
+.editor-tabs { display:flex; gap:0; border-bottom:1px solid rgba(255,255,255,0.08); }
+.etab {
+  padding: 8px 20px; cursor: pointer;
+  font-size: 0.85rem; font-weight: 600;
+  border: none; background: transparent; color: #6b7280;
+  border-bottom: 2px solid transparent; transition: all 0.2s;
+}
+.etab.active { color: #f7df1e; border-color: #f7df1e; }
+.etab.css-tab.active { color: #60a5fa; border-color: #60a5fa; }
+textarea.code-area {
+  width:100%; background:#1e1e2e; color:#cdd6f4;
+  border:none; outline:none; resize:none;
+  font-family:'Fira Code',monospace; font-size:0.88rem;
+  line-height:1.65; padding:14px 16px; min-height:300px;
+}
+.preview-frame {
+  width:100%; border:none; border-radius:10px;
+  background:#fff; min-height:300px;
+}
+.challenge-item {
+  background: rgba(255,255,255,0.03);
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 10px; padding: 12px 16px;
+  transition: all 0.2s; cursor: pointer;
+}
+.challenge-item:hover { background: rgba(255,255,255,0.06); }
+.challenge-item.active { border-color: #e44d26; background: rgba(228,77,38,0.08); }
+.challenge-item.done { border-color: #22c55e; background: rgba(34,197,94,0.06); }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4 px-4">
+  <div class="d-flex align-items-center gap-3 mb-4">
+    <a href="{% url 'games_hub' %}" class="btn btn-outline-secondary btn-sm">
+      <i class="bi bi-arrow-left me-1"></i>Orqaga
+    </a>
+    <div>
+      <h3 class="mb-0">🎨 Veb-sahifa Qur</h3>
+      <small class="text-muted">HTML + CSS yozing — natijasini darhol ko'ring</small>
+    </div>
+    <div class="ms-auto">
+      <span class="badge bg-danger fs-6 me-2" id="xpShow">0 / 40 XP</span>
+      <button class="btn btn-sm btn-warning fw-bold" onclick="updatePreview()">
+        ▶ Ko'rsatish
+      </button>
+    </div>
+  </div>
+
+  <div class="row g-4">
+    <!-- Challenges -->
+    <div class="col-lg-3">
+      <h6 class="text-muted mb-3 text-uppercase" style="font-size:0.75rem;letter-spacing:1px">VAZIFALAR</h6>
+      <div id="challengeList" class="d-flex flex-column gap-2"></div>
+    </div>
+
+    <!-- Editor -->
+    <div class="col-lg-5">
+      <div class="gc-card rounded-4 overflow-hidden">
+        <div class="editor-tabs px-2 pt-1" style="background:#13131f">
+          <button class="etab active" onclick="switchTab('html')">
+            <i class="bi bi-file-earmark-code me-1" style="color:#e44d26"></i>HTML
+          </button>
+          <button class="etab css-tab" onclick="switchTab('css')">
+            <i class="bi bi-palette me-1" style="color:#60a5fa"></i>CSS
+          </button>
+        </div>
+        <div id="htmlPanel">
+          <textarea class="code-area" id="htmlEditor" spellcheck="false" oninput="livePreview()"></textarea>
+        </div>
+        <div id="cssPanel" style="display:none">
+          <textarea class="code-area" id="cssEditor" spellcheck="false" oninput="livePreview()" style="color:#93c5fd"></textarea>
+        </div>
+        <div class="p-2 d-flex gap-2" style="background:#13131f">
+          <button class="btn btn-sm btn-outline-secondary flex-grow-1" onclick="resetEditors()">
+            <i class="bi bi-arrow-counterclockwise me-1"></i>Qayta boshlash
+          </button>
+          <button class="btn btn-sm btn-success fw-bold flex-grow-1" onclick="checkChallenge()">
+            <i class="bi bi-check-lg me-1"></i>Tekshir
+          </button>
+        </div>
+      </div>
+
+      <!-- Maslahat -->
+      <div id="hintArea" class="mt-3" style="display:none">
+        <div style="background:rgba(96,165,250,0.08);border:1px solid rgba(96,165,250,0.2);border-radius:8px;padding:12px 16px">
+          <i class="bi bi-lightbulb text-warning me-2"></i>
+          <span id="hintContent" class="small text-light"></span>
+        </div>
+      </div>
+      <button class="btn btn-sm btn-outline-secondary mt-2" onclick="toggleHint()">
+        <i class="bi bi-lightbulb me-1"></i>Maslahat
+      </button>
+    </div>
+
+    <!-- Preview -->
+    <div class="col-lg-4">
+      <h6 class="text-muted mb-2 text-uppercase" style="font-size:0.75rem;letter-spacing:1px">OLDINDAN KO'RISH</h6>
+      <div style="border:1px solid rgba(255,255,255,0.1);border-radius:12px;overflow:hidden">
+        <div style="background:#2d2d2d;padding:8px 12px;display:flex;gap:6px;align-items:center">
+          <div style="width:10px;height:10px;border-radius:50%;background:#ff5f57"></div>
+          <div style="width:10px;height:10px;border-radius:50%;background:#ffbd2e"></div>
+          <div style="width:10px;height:10px;border-radius:50%;background:#28c840"></div>
+          <span class="text-muted ms-2" style="font-size:0.75rem">preview.html</span>
+        </div>
+        <iframe id="previewFrame" class="preview-frame" srcdoc="<p style='color:#999;padding:20px'>HTML koding shu yerda ko'rinadi...</p>"></iframe>
+      </div>
+
+      <!-- Vazifa tavsifi -->
+      <div class="gc-card p-3 rounded-3 mt-3">
+        <h6 class="text-warning mb-2" id="taskTitle">Vazifani tanlang</h6>
+        <p class="text-muted small mb-0" id="taskDesc">Chapdan vazifani bosib boshlang!</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% block extra_js %}
+<script>
+const CHALLENGES = [
+  {
+    id: 1, title: "Sarlavha qo'shish",
+    desc: "h1 tegidan foydalanib 'Mening sahifam' deb yozing",
+    htmlStart: "<!-- h1 tegi: <h1>Matn</h1> -->\n\n",
+    cssStart: "/* CSS hali shart emas */\n",
+    hint: "<h1>Mening sahifam</h1>",
+    check: (html) => html.toLowerCase().includes('<h1') && html.toLowerCase().includes('mening'),
+    xp: 5
+  },
+  {
+    id: 2, title: "Rang berish",
+    desc: "h1 sarlavhaga CSS bilan qizil rang bering",
+    htmlStart: "<h1>Mening sahifam</h1>\n",
+    cssStart: "/* h1 { color: ... } */\n",
+    hint: "h1 { color: red; } yoki h1 { color: #e44d26; }",
+    check: (html, css) => css.includes('h1') && (css.includes('color') ),
+    xp: 5
+  },
+  {
+    id: 3, title: "Ro'yxat yaratish",
+    desc: "ul va li teglari bilan 3 ta meva nomini ro'yxat qiling",
+    htmlStart: "<!-- ul = tartibsiz ro'yxat, li = element -->\n",
+    cssStart: "",
+    hint: "<ul>\n  <li>Olma</li>\n  <li>Banan</li>\n  <li>Olcha</li>\n</ul>",
+    check: (html) => (html.match(/<li/gi) || []).length >= 3,
+    xp: 8
+  },
+  {
+    id: 4, title: "Tugma qo'shish",
+    desc: "Yashil rangdagi 'Bosing!' tugma yarating",
+    htmlStart: "<!-- tugma: <button>Matn</button> -->\n",
+    cssStart: "button {\n  /* ranglar, o'lcham */\n}\n",
+    hint: '<button>Bosing!</button>\n\nCSS:\nbutton { background: green; color: white; padding: 10px 20px; }',
+    check: (html, css) => html.includes('<button') && css.includes('button'),
+    xp: 10
+  },
+  {
+    id: 5, title: "Karta dizayn",
+    desc: "div ichida rasm o'rniga emoji, sarlavha va matn bo'lgan karta yarating",
+    htmlStart: '<div class="karta">\n  <!-- Emoji, h2, p qo\'shing -->\n</div>\n',
+    cssStart: '.karta {\n  /* border, padding, border-radius qo\'shing */\n}\n',
+    hint: '<div class="karta">\n  <p>🌟</p>\n  <h2>Sarlavha</h2>\n  <p>Tavsif matni</p>\n</div>\n\nCSS:\n.karta { border: 1px solid #ccc; padding: 20px; border-radius: 10px; }',
+    check: (html, css) => html.includes('div') && css.includes('karta'),
+    xp: 12
+  }
+];
+
+let current = 0, xp = 0, done = new Set();
+let activeTab = 'html';
+
+function buildList() {
+  const el = document.getElementById('challengeList');
+  el.innerHTML = '';
+  CHALLENGES.forEach((c, i) => {
+    const d = document.createElement('div');
+    d.className = `challenge-item${i===current?' active':''}${done.has(c.id)?' done':''}`;
+    d.innerHTML = `<div class="d-flex gap-2 align-items-center">
+      <span>${done.has(c.id)?'✅':'📌'}</span>
+      <div><div class="fw-semibold" style="font-size:0.88rem">${c.title}</div>
+      <small class="text-muted">${c.xp} XP</small></div>
+    </div>`;
+    d.onclick = () => loadChallenge(i);
+    el.appendChild(d);
+  });
+}
+
+function loadChallenge(i) {
+  current = i;
+  const c = CHALLENGES[i];
+  document.getElementById('htmlEditor').value = c.htmlStart;
+  document.getElementById('cssEditor').value = c.cssStart;
+  document.getElementById('taskTitle').textContent = '📌 ' + c.title;
+  document.getElementById('taskDesc').textContent = c.desc;
+  document.getElementById('hintArea').style.display = 'none';
+  livePreview();
+  buildList();
+}
+
+function switchTab(tab) {
+  activeTab = tab;
+  document.getElementById('htmlPanel').style.display = tab==='html'?'block':'none';
+  document.getElementById('cssPanel').style.display = tab==='css'?'block':'none';
+  document.querySelectorAll('.etab').forEach((el,i) => {
+    el.classList.toggle('active', (i===0&&tab==='html')||(i===1&&tab==='css'));
+  });
+}
+
+function livePreview() {
+  const html = document.getElementById('htmlEditor').value;
+  const css = document.getElementById('cssEditor').value;
+  const full = `<!DOCTYPE html><html><head><style>body{font-family:sans-serif;padding:16px;}${css}</style></head><body>${html}</body></html>`;
+  document.getElementById('previewFrame').srcdoc = full;
+}
+
+function updatePreview() { livePreview(); }
+
+function resetEditors() {
+  loadChallenge(current);
+}
+
+function toggleHint() {
+  const c = CHALLENGES[current];
+  const h = document.getElementById('hintArea');
+  h.style.display = h.style.display === 'none' ? 'block' : 'none';
+  document.getElementById('hintContent').textContent = c.hint;
+}
+
+function checkChallenge() {
+  const c = CHALLENGES[current];
+  const html = document.getElementById('htmlEditor').value;
+  const css = document.getElementById('cssEditor').value;
+  if (c.check(html, css)) {
+    if (!done.has(c.id)) {
+      done.add(c.id);
+      xp += c.xp;
+      document.getElementById('xpShow').textContent = `${xp} / 40 XP`;
+      showMsg(`✅ ${c.title} — +${c.xp} XP!`, 'success');
+    } else {
+      showMsg('✅ Allaqachon bajarilgan!', 'info');
+    }
+    buildList();
+    if (done.size === CHALLENGES.length) showMsg('🏆 Barcha vazifalar bajarildi!', 'warning');
+  } else {
+    showMsg('❌ Hali to\'g\'ri emas. Maslahatni ko\'ring!', 'danger');
+  }
+}
+
+function showMsg(msg, type) {
+  const t = document.createElement('div');
+  t.className = `alert alert-${type} position-fixed bottom-0 end-0 m-4`;
+  t.style.cssText = 'z-index:9999;min-width:260px';
+  t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 2500);
+}
+
+buildList();
+loadChallenge(0);
+</script>
+{% endblock %}
+{% endblock %}

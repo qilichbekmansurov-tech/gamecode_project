@@ -1,0 +1,305 @@
+{% extends "base.html" %}
+{% block title %}Kod Bloklari — CodeLearn{% endblock %}
+{% block extra_css %}
+<style>
+.lang-tab {
+  padding: 8px 20px; border-radius: 20px; cursor: pointer;
+  border: 2px solid rgba(255,255,255,0.1); background: transparent;
+  color: #9ca3af; font-size: 0.85rem; font-weight: 600; transition: all 0.2s;
+}
+.lang-tab.py.active  { background:rgba(55,118,171,0.15);border-color:#4dabf7;color:#4dabf7; }
+.lang-tab.js.active  { background:rgba(247,223,30,0.15);border-color:#f7df1e;color:#f7df1e; }
+.lang-tab.html.active { background:rgba(228,77,38,0.15);border-color:#f16529;color:#f16529; }
+
+.block-item {
+  background: rgba(30,30,60,0.9);
+  border: 2px solid rgba(255,255,255,0.1);
+  border-radius: 8px; padding: 9px 14px;
+  cursor: grab; font-family: 'Fira Code', monospace;
+  font-size: 0.85rem; transition: all 0.2s;
+  color: #e2e8f0; user-select: none;
+}
+.block-item:hover  { border-color: rgba(255,193,7,0.5); background: rgba(40,40,80,0.95); transform: scale(1.02); }
+.block-item.dragging { opacity: 0.3; cursor: grabbing; }
+
+.drop-zone {
+  min-height: 50px;
+  border: 2px dashed rgba(255,255,255,0.15);
+  border-radius: 8px; background: rgba(0,0,0,0.15);
+  transition: all 0.2s; padding: 6px 10px;
+  display: flex; align-items: center; gap: 8px;
+}
+.drop-zone.over { border-color: #fbbf24; background: rgba(255,193,7,0.06); }
+.drop-zone .placed {
+  background: rgba(255,193,7,0.1); border: 1px solid rgba(255,193,7,0.3);
+  border-radius: 6px; padding: 7px 12px;
+  font-family: 'Fira Code', monospace; font-size: 0.85rem;
+  width: 100%; cursor: pointer; color: #e2e8f0;
+}
+.line-num { color: #4b5563; font-size: 0.75rem; min-width: 20px; text-align: right; }
+
+.result-line {
+  padding: 6px 12px; border-radius: 6px; margin-bottom: 4px;
+  font-family: 'Fira Code', monospace; font-size: 0.85rem;
+}
+.ok-line  { background: rgba(34,197,94,0.1); border-left: 3px solid #22c55e; }
+.bad-line { background: rgba(239,68,68,0.1); border-left: 3px solid #ef4444; }
+
+.level-dot { width:12px;height:12px;border-radius:50%;background:rgba(255,255,255,0.2); }
+.level-dot.done { background:#22c55e; }
+.level-dot.active { background:#fbbf24; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container py-4" style="max-width:960px">
+  <div class="d-flex align-items-center gap-3 mb-4">
+    <a href="{% url 'games_hub' %}" class="btn btn-outline-secondary btn-sm">
+      <i class="bi bi-arrow-left me-1"></i>Orqaga
+    </a>
+    <div>
+      <h3 class="mb-0">🧩 Kod Bloklari</h3>
+      <small class="text-muted">Bloklarni to'g'ri tartibda joylashtiring</small>
+    </div>
+    <div class="ms-auto">
+      <span class="badge bg-warning text-dark fs-6" id="xpBadge">0 XP</span>
+    </div>
+  </div>
+
+  <!-- Til tanlash -->
+  <div class="d-flex gap-2 mb-4">
+    <button class="lang-tab py active" onclick="selectLang('py')"><i class="bi bi-snake me-1"></i>Python</button>
+    <button class="lang-tab js" onclick="selectLang('js')"><i class="bi bi-lightning me-1"></i>JavaScript</button>
+    <button class="lang-tab html" onclick="selectLang('html')"><i class="bi bi-code me-1"></i>HTML</button>
+  </div>
+
+  <!-- Level dots -->
+  <div class="d-flex gap-2 mb-4 align-items-center">
+    <span class="text-muted small me-1">Daraja:</span>
+    <div class="d-flex gap-2" id="levelDots"></div>
+    <span class="text-muted small ms-2" id="levelInfo"></span>
+  </div>
+
+  <div class="row g-4">
+    <!-- Bloklar -->
+    <div class="col-md-4">
+      <div class="gc-card p-3 rounded-4">
+        <h6 class="text-muted mb-3 text-uppercase" style="font-size:0.73rem;letter-spacing:1px">
+          <i class="bi bi-grid-3x3-gap me-1"></i>KOD BLOKLARI
+        </h6>
+        <div id="sourceBlocks" class="d-flex flex-column gap-2"></div>
+      </div>
+    </div>
+
+    <!-- Drop area -->
+    <div class="col-md-8">
+      <div class="gc-card p-3 rounded-4">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <div>
+            <h6 class="text-muted mb-0 text-uppercase" style="font-size:0.73rem;letter-spacing:1px">
+              <i class="bi bi-code-square me-1"></i>TO'G'RI TARTIBDA JOYLANG
+            </h6>
+          </div>
+          <div class="d-flex gap-2">
+            <button class="btn btn-sm btn-outline-secondary" onclick="resetLevel()">
+              <i class="bi bi-arrow-counterclockwise me-1"></i>Qayta
+            </button>
+            <button class="btn btn-sm btn-warning fw-bold" onclick="checkAnswer()">
+              <i class="bi bi-check-lg me-1"></i>Tekshir
+            </button>
+          </div>
+        </div>
+
+        <!-- Vazifa -->
+        <div style="background:rgba(255,193,7,0.06);border:1px solid rgba(255,193,7,0.2);border-radius:8px;padding:10px 14px;margin-bottom:12px">
+          <small class="text-warning fw-semibold"><i class="bi bi-lightbulb me-1"></i></small>
+          <small id="taskText" class="text-light"></small>
+        </div>
+
+        <div id="dropZones" class="d-flex flex-column gap-2"></div>
+      </div>
+
+      <!-- Natija -->
+      <div class="gc-card p-4 rounded-4 mt-3" id="resultCard" style="display:none">
+        <h6 id="resTitle" class="mb-3"></h6>
+        <div id="resLines"></div>
+        <div class="d-flex gap-2 mt-3">
+          <button class="btn btn-warning fw-bold" id="nextBtn" onclick="nextLevel()">
+            Keyingi <i class="bi bi-arrow-right ms-1"></i>
+          </button>
+          <button class="btn btn-outline-secondary" onclick="resetLevel()">
+            <i class="bi bi-arrow-counterclockwise me-1"></i>Qayta
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% block extra_js %}
+<script>
+const LEVELS = {
+  py: [
+    { task: "Foydalanuvchi ismini kiritib, 'Salom, [ism]!' chiqaring (Python)",
+      blocks: ["ism = input('Ismingiz: ')", "print('Salom, ' + ism + '!')", "print(ism)", "x = 10"],
+      answer: ["ism = input('Ismingiz: ')", "print('Salom, ' + ism + '!')"], xp: 10 },
+    { task: "1 dan 5 gacha juft sonlarni chiqaring (Python)",
+      blocks: ["for i in range(1, 6):", "while True:", "    if i % 2 == 0:", "    if i % 2 == 1:", "        print(i)", "    break"],
+      answer: ["for i in range(1, 6):", "    if i % 2 == 0:", "        print(i)"], xp: 15 },
+    { task: "Sonning faktorialini hisoblaydigan funksiya yarating (Python)",
+      blocks: ["def faktorial(n):", "    if n == 0:", "    if n == 1:", "        return 1", "    return n * faktorial(n - 1)", "    return n + faktorial(n)", "print(faktorial(5))"],
+      answer: ["def faktorial(n):", "    if n == 0:", "        return 1", "    return n * faktorial(n - 1)", "print(faktorial(5))"], xp: 20 }
+  ],
+  js: [
+    { task: "Nom so'rab, konsolga 'Salom, [nom]!' chiqaring (JavaScript)",
+      blocks: ["let nom = prompt('Ismingiz: ');", "console.log('Salom, ' + nom + '!');", "alert(nom);", "let x = 5;"],
+      answer: ["let nom = prompt('Ismingiz: ');", "console.log('Salom, ' + nom + '!');"], xp: 10 },
+    { task: "1 dan 5 gacha kvadratlarni chiqaring (JavaScript)",
+      blocks: ["for (let i = 1; i <= 5; i++) {", "while (i < 5) {", "    console.log(i * i);", "    console.log(i);", "}"],
+      answer: ["for (let i = 1; i <= 5; i++) {", "    console.log(i * i);", "}"], xp: 15 },
+    { task: "Massiv elementlarini filter bilan juftlarini oling (JavaScript)",
+      blocks: ["const sonlar = [1, 2, 3, 4, 5, 6];", "const sonlar = [];", "const juftlar = sonlar.filter(n => n % 2 === 0);", "const juftlar = sonlar.map(n => n * 2);", "console.log(juftlar);"],
+      answer: ["const sonlar = [1, 2, 3, 4, 5, 6];", "const juftlar = sonlar.filter(n => n % 2 === 0);", "console.log(juftlar);"], xp: 20 }
+  ],
+  html: [
+    { task: "Sarlavha va 3 ta elementdan iborat ro'yxat tuzing (HTML)",
+      blocks: ["<ul>", "<h1>Mening ro'yxatim</h1>", "<li>Birinchi</li>", "<ol>", "<li>Ikkinchi</li>", "<li>Uchinchi</li>", "</ul>"],
+      answer: ["<h1>Mening ro'yxatim</h1>", "<ul>", "<li>Birinchi</li>", "<li>Ikkinchi</li>", "<li>Uchinchi</li>", "</ul>"], xp: 10 },
+    { task: "Tugma bosiganda alert chiqaruvchi HTML yozing",
+      blocks: ['<button onclick="alert(\'Bosildi!\')">Bosing!</button>', "<button>Bosing!</button>", "<input type='button' value='Bosing'>", "<script>alert('ok')</scr"+"ipt>"],
+      answer: ["<button onclick=\"alert('Bosildi!')\">Bosing!</button>"], xp: 15 },
+    { task: "Foydalanuvchi ma'lumotlari uchun forma tuzing (HTML)",
+      blocks: ['<form>', '<label>Ism:</label>', '<input type="text" name="ism">', '<input type="email" name="email">', '<label>Email:</label>', '<button type="submit">Yuborish</button>', '</form>'],
+      answer: ['<form>', '<label>Ism:</label>', '<input type="text" name="ism">', '<label>Email:</label>', '<input type="email" name="email">', '<button type="submit">Yuborish</button>', '</form>'], xp: 20 }
+  ]
+};
+
+let lang = 'py', levelIdx = 0, placements = [], xp = 0, completedLevels = {};
+let dragVal = null, dragEl = null;
+
+function selectLang(l) {
+  lang = l; levelIdx = 0;
+  document.querySelectorAll('.lang-tab').forEach(b => {
+    b.classList.toggle('active', b.classList.contains(l));
+  });
+  renderLevel();
+}
+
+function renderLevel() {
+  const lvls = LEVELS[lang];
+  const lvl = lvls[levelIdx];
+  placements = new Array(lvl.answer.length).fill(null);
+
+  document.getElementById('taskText').textContent = lvl.task;
+  document.getElementById('resultCard').style.display = 'none';
+  document.getElementById('levelInfo').textContent = `${levelIdx + 1} / ${lvls.length}`;
+
+  // Dots
+  const dots = document.getElementById('levelDots');
+  dots.innerHTML = '';
+  lvls.forEach((_, i) => {
+    const d = document.createElement('div');
+    const key = lang + i;
+    d.className = 'level-dot' + (completedLevels[key] ? ' done' : i === levelIdx ? ' active' : '');
+    dots.appendChild(d);
+  });
+
+  // Source blocks (shuffled)
+  const shuffled = [...lvl.blocks].sort(() => Math.random() - 0.5);
+  const src = document.getElementById('sourceBlocks');
+  src.innerHTML = '';
+  shuffled.forEach(b => addSourceBlock(b, src));
+
+  // Drop zones
+  const dz = document.getElementById('dropZones');
+  dz.innerHTML = '';
+  lvl.answer.forEach((_, i) => {
+    const z = document.createElement('div');
+    z.className = 'drop-zone';
+    z.dataset.i = i;
+    z.innerHTML = `<span class="line-num">${i+1}</span>`;
+    z.addEventListener('dragover', e => { e.preventDefault(); z.classList.add('over'); });
+    z.addEventListener('dragleave', () => z.classList.remove('over'));
+    z.addEventListener('drop', e => { e.preventDefault(); z.classList.remove('over'); dropOn(z, i); });
+    dz.appendChild(z);
+  });
+}
+
+function addSourceBlock(val, container) {
+  const el = document.createElement('div');
+  el.className = 'block-item';
+  el.textContent = val;
+  el.draggable = true;
+  el.dataset.val = val;
+  el.addEventListener('dragstart', e => { dragVal = val; dragEl = el; setTimeout(() => el.classList.add('dragging'), 0); });
+  el.addEventListener('dragend', () => el.classList.remove('dragging'));
+  container.appendChild(el);
+}
+
+function dropOn(zone, i) {
+  if (!dragVal) return;
+  if (placements[i]) returnToSource(placements[i]);
+  placements[i] = dragVal;
+  dragEl && dragEl.remove();
+
+  zone.innerHTML = `<span class="line-num">${i+1}</span>
+    <div class="placed" onclick="removeFromZone(${i})" title="Bosib qaytarish">${dragVal}</div>`;
+  dragVal = null; dragEl = null;
+}
+
+function removeFromZone(i) {
+  const val = placements[i];
+  if (!val) return;
+  placements[i] = null;
+  returnToSource(val);
+  const zone = document.querySelectorAll('.drop-zone')[i];
+  zone.innerHTML = `<span class="line-num">${i+1}</span>`;
+}
+
+function returnToSource(val) {
+  addSourceBlock(val, document.getElementById('sourceBlocks'));
+}
+
+function checkAnswer() {
+  const lvl = LEVELS[lang][levelIdx];
+  let correct = 0, html = '';
+  lvl.answer.forEach((ans, i) => {
+    const ok = placements[i] === ans;
+    if (ok) correct++;
+    html += `<div class="result-line ${ok ? 'ok-line' : 'bad-line'}">
+      <i class="bi bi-${ok?'check-circle-fill text-success':'x-circle-fill text-danger'} me-2"></i>
+      <strong>${i+1}:</strong> ${placements[i] || '(bo\'sh)'}
+      ${ok ? '' : `<span class="text-muted ms-2 small">→ ${ans}</span>`}
+    </div>`;
+  });
+
+  const all = correct === lvl.answer.length;
+  const rc = document.getElementById('resultCard');
+  rc.style.display = 'block';
+  document.getElementById('resTitle').innerHTML = all
+    ? `🎉 <span class="text-success">Barcha qatorlar to'g'ri! +${lvl.xp} XP</span>`
+    : `🤔 <span class="text-warning">${correct}/${lvl.answer.length} to'g'ri. Qayta urinib ko'ring!</span>`;
+  document.getElementById('resLines').innerHTML = html;
+
+  if (all) {
+    const key = lang + levelIdx;
+    if (!completedLevels[key]) { completedLevels[key] = true; xp += lvl.xp; }
+    document.getElementById('xpBadge').textContent = xp + ' XP';
+    const hasNext = levelIdx < LEVELS[lang].length - 1;
+    document.getElementById('nextBtn').style.display = hasNext ? 'inline-block' : 'none';
+    renderLevel(); // refresh dots
+  } else {
+    document.getElementById('nextBtn').style.display = 'none';
+  }
+}
+
+function nextLevel() {
+  if (levelIdx < LEVELS[lang].length - 1) { levelIdx++; renderLevel(); }
+}
+
+function resetLevel() { renderLevel(); }
+
+renderLevel();
+</script>
+{% endblock %}
+{% endblock %}

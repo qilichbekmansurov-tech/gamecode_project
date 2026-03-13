@@ -1,0 +1,389 @@
+{% extends "base.html" %}
+{% block title %}Python Viktorina — CodeQuest{% endblock %}
+{% block extra_css %}
+<style>
+.code-block {
+  background: #1e1e2e;
+  border-radius: 12px;
+  padding: 20px 24px;
+  font-family: 'Fira Code', monospace;
+  font-size: 1rem;
+  line-height: 1.8;
+  border: 1px solid rgba(255,255,255,0.08);
+  position: relative;
+}
+.code-block .kw { color: #cba6f7; }
+.code-block .fn { color: #89b4fa; }
+.code-block .st { color: #a6e3a1; }
+.code-block .nm { color: #fab387; }
+.code-block .cm { color: #585b70; font-style: italic; }
+
+.option-btn {
+  background: rgba(255,255,255,0.04);
+  border: 2px solid rgba(255,255,255,0.1);
+  border-radius: 12px;
+  padding: 14px 20px;
+  cursor: pointer;
+  transition: all 0.2s;
+  text-align: left;
+  font-family: 'Fira Code', monospace;
+  font-size: 0.9rem;
+  color: #e2e8f0;
+  width: 100%;
+}
+.option-btn:hover:not(:disabled) { border-color: rgba(255,193,7,0.5); background: rgba(255,193,7,0.06); }
+.option-btn.correct { background: rgba(34,197,94,0.12); border-color: #22c55e; color: #86efac; }
+.option-btn.wrong   { background: rgba(239,68,68,0.12);  border-color: #ef4444; color: #fca5a5; animation: shake 0.4s; }
+@keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-6px)} 75%{transform:translateX(6px)} }
+
+.pip { width:36px; height:6px; border-radius:3px; background:rgba(255,255,255,0.1); transition:all 0.3s; }
+.pip.done     { background: #22c55e; }
+.pip.wrong-pip{ background: #ef4444; }
+.pip.current  { background: #fbbf24; }
+
+.exp-box {
+  background: rgba(96,165,250,0.06);
+  border: 1px solid rgba(96,165,250,0.2);
+  border-radius: 10px; padding: 14px 18px; font-size: 0.88rem;
+}
+.output-line {
+  background: #11111b; border-radius: 6px; padding: 8px 14px;
+  font-family: 'Fira Code', monospace; font-size: 0.9rem;
+  color: #a6e3a1; margin-top: 8px;
+}
+
+/* ── AI xato tahlili ── */
+.ai-analysis-box {
+  background: linear-gradient(135deg, rgba(139,92,246,0.07), rgba(0,245,212,0.04));
+  border: 1px solid rgba(139,92,246,0.22);
+  border-radius: 14px; padding: 16px 18px;
+  margin-top: 12px;
+  animation: fadeUp .4s ease;
+  display: none;
+}
+.ai-analysis-box.show { display: block; }
+.ai-analysis-header {
+  display: flex; align-items: center; gap: 8px; margin-bottom: 10px;
+  font-family: 'Orbitron', sans-serif; font-size: .7rem; font-weight: 700;
+  color: var(--accent2); letter-spacing: 1.5px; text-transform: uppercase;
+}
+.ai-analysis-text { font-size: .88rem; line-height: 1.65; color: var(--text); }
+.ai-analysis-text code {
+  background: rgba(0,0,0,.4); padding: 1px 5px; border-radius: 4px;
+  font-family: 'Fira Code', monospace; font-size: .82rem; color: var(--accent1);
+}
+.ai-dots { display:inline-flex; align-items:center; gap:4px; }
+.ai-dots span { width:6px; height:6px; border-radius:50%; background:var(--accent2); animation:aDot 1.2s infinite; }
+.ai-dots span:nth-child(2){animation-delay:.18s} .ai-dots span:nth-child(3){animation-delay:.36s}
+@keyframes aDot{0%,80%,100%{transform:scale(.7);opacity:.35}40%{transform:scale(1.2);opacity:1}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+
+/* Timer */
+.timer-wrap {
+  display: flex; align-items: center; gap: 8px;
+  padding: 6px 14px; border-radius: 10px;
+  background: rgba(0,0,0,.3); border: 1px solid rgba(255,255,255,.07);
+  font-family: 'Orbitron', sans-serif; font-size: .9rem;
+}
+.timer-num { color: var(--accent1); font-weight: 700; min-width: 22px; }
+.timer-wrap.danger .timer-num { color: var(--red); animation: timerPulse .8s infinite; }
+@keyframes timerPulse { 0%,100%{opacity:1}50%{opacity:.5} }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container py-4" style="max-width:860px">
+  <div class="d-flex align-items-center gap-3 mb-4 flex-wrap">
+    <a href="{% url 'games_hub' %}" class="btn btn-outline-secondary btn-sm">
+      <i class="bi bi-arrow-left me-1"></i>Orqaga
+    </a>
+    <div>
+      <h3 class="mb-0">🐍 Python Viktorina</h3>
+      <small class="text-muted">Kodni o'qing — natijasini toping</small>
+    </div>
+    <div class="ms-auto d-flex gap-3 align-items-center flex-wrap">
+      <span class="text-muted" id="qNum">1 / 10</span>
+      <div class="timer-wrap" id="timerWrap">
+        <i class="bi bi-stopwatch" style="color:var(--muted)"></i>
+        <span class="timer-num" id="timerNum">30</span>s
+      </div>
+      <span class="badge bg-warning text-dark fs-6" id="scoreBadge">0 xol</span>
+    </div>
+  </div>
+
+  <!-- Progress pips -->
+  <div class="d-flex gap-2 mb-4" id="pips"></div>
+
+  <!-- Savol -->
+  <div class="gc-card p-4 rounded-4 mb-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <span class="badge bg-secondary" id="topicBadge">Mavzu</span>
+      <span class="text-muted small" id="diffBadge">⭐</span>
+    </div>
+    <p class="fw-semibold mb-3" id="questionText"></p>
+    <div class="code-block" id="codeBlock"></div>
+  </div>
+
+  <!-- Variantlar -->
+  <div class="row g-3 mb-4" id="optionsGrid"></div>
+
+  <!-- AI Xato tahlili -->
+  <div class="ai-analysis-box" id="aiAnalysis">
+    <div class="ai-analysis-header">🤖 <span>AI XATO TAHLILI — GROK</span></div>
+    <div class="ai-analysis-text" id="aiAnalysisText">
+      <div class="ai-dots"><span></span><span></span><span></span></div>&nbsp;Tahlil qilinmoqda...
+    </div>
+  </div>
+
+  <!-- Tushuntirish -->
+  <div id="expSection" style="display:none">
+    <div class="exp-box mb-3">
+      <div class="d-flex align-items-center gap-2 mb-2">
+        <span id="expIcon" class="fs-5"></span>
+        <strong id="expTitle"></strong>
+      </div>
+      <p class="mb-1 text-muted" id="expText"></p>
+      <div class="output-line" id="expOutput"></div>
+    </div>
+    <button class="btn btn-warning fw-bold w-100" id="nextBtn" onclick="nextQuestion()">
+      Keyingi savol <i class="bi bi-arrow-right ms-1"></i>
+    </button>
+  </div>
+</div>
+
+{% block extra_js %}
+<script>
+const CSRF = '{{ csrf_token }}';
+
+const Q = [
+  { topic:"O'zgaruvchilar", diff:"⭐", q:"Bu kod nima chiqaradi?",
+    code:`<span class="kw">x</span> = <span class="nm">5</span>\n<span class="kw">y</span> = <span class="nm">3</span>\n<span class="fn">print</span>(x + y)`,
+    opts:["8","53","xy","Xato"], ans:0, exp:"x=5 va y=3. 5+3=8. Python raqamlarni qo'shadi.", out:"8" },
+  { topic:"Satrlar", diff:"⭐", q:"Natija qanday bo'ladi?",
+    code:`ism = <span class="st">"Ali"</span>\n<span class="fn">print</span>(<span class="st">"Salom, "</span> + ism + <span class="st">"!"</span>)`,
+    opts:["Salom, Ali!","Salom, ism!","Ali","Xato"], ans:0, exp:"Satrlarni + bilan birlashtirish mumkin.", out:"Salom, Ali!" },
+  { topic:"For tsikl", diff:"⭐⭐", q:"Ko'chada nechta son chiqadi?",
+    code:`<span class="kw">for</span> i <span class="kw">in</span> <span class="fn">range</span>(<span class="nm">1</span>, <span class="nm">4</span>):\n    <span class="fn">print</span>(i)`,
+    opts:["1\n2\n3","0\n1\n2\n3","1\n2\n3\n4","1\n4"], ans:0, exp:"range(1,4) → 1,2,3. Ikkinchi raqam kirmaydi!", out:"1\n2\n3" },
+  { topic:"If-Else", diff:"⭐⭐", q:"Qaysi javob chiqadi?",
+    code:`n = <span class="nm">10</span>\n<span class="kw">if</span> n > <span class="nm">5</span>:\n    <span class="fn">print</span>(<span class="st">"Katta"</span>)\n<span class="kw">else</span>:\n    <span class="fn">print</span>(<span class="st">"Kichik"</span>)`,
+    opts:["Katta","Kichik","10","Xato"], ans:0, exp:"10 > 5 shart to'g'ri, shuning uchun 'Katta' chiqadi.", out:"Katta" },
+  { topic:"Funksiya", diff:"⭐⭐", q:"Funksiya qanday natija beradi?",
+    code:`<span class="kw">def</span> <span class="fn">kvadrat</span>(n):\n    <span class="kw">return</span> n * n\n\n<span class="fn">print</span>(<span class="fn">kvadrat</span>(<span class="nm">4</span>))`,
+    opts:["16","8","4","44"], ans:0, exp:"kvadrat(4) → 4 * 4 = 16. return natijani qaytaradi.", out:"16" },
+  { topic:"Ro'yxat", diff:"⭐⭐", q:"mevalar[1] qiymat nima?",
+    code:`mevalar = [<span class="st">"olma"</span>, <span class="st">"banan"</span>, <span class="st">"olcha"</span>]\n<span class="fn">print</span>(mevalar[<span class="nm">1</span>])`,
+    opts:["banan","olma","olcha","1"], ans:0, exp:"Python indekslash 0 dan boshlanadi. [0]=olma, [1]=banan.", out:"banan" },
+  { topic:"While tsikl", diff:"⭐⭐⭐", q:"Necha marta 'Salom' chiqadi?",
+    code:`i = <span class="nm">0</span>\n<span class="kw">while</span> i < <span class="nm">3</span>:\n    <span class="fn">print</span>(<span class="st">"Salom"</span>)\n    i += <span class="nm">1</span>`,
+    opts:["3 marta","Cheksiz","2 marta","0 marta"], ans:0, exp:"i=0,1,2 bo'lganda (3 marta) tsikl ishlaydi.", out:"Salom\nSalom\nSalom" },
+  { topic:"Len funksiya", diff:"⭐⭐", q:"len() funksiyasi nima qaytaradi?",
+    code:`soz = <span class="st">"Python"</span>\n<span class="fn">print</span>(<span class="fn">len</span>(soz))`,
+    opts:["6","7","Python","Xato"], ans:0, exp:"'Python' so'zida 6 ta harf bor. len() elementlar sonini qaytaradi.", out:"6" },
+  { topic:"Satr metodlari", diff:"⭐⭐", q:".upper() nima qiladi?",
+    code:`matn = <span class="st">"salom"</span>\n<span class="fn">print</span>(matn.<span class="fn">upper</span>())`,
+    opts:["SALOM","salom","Salom","Xato"], ans:0, exp:".upper() satrni katta harfga aylantiradi.", out:"SALOM" },
+  { topic:"Ichki tsikl", diff:"⭐⭐⭐", q:"Jami nechta satr chiqadi?",
+    code:`<span class="kw">for</span> i <span class="kw">in</span> <span class="fn">range</span>(<span class="nm">2</span>):\n    <span class="kw">for</span> j <span class="kw">in</span> <span class="fn">range</span>(<span class="nm">3</span>):\n        <span class="fn">print</span>(i, j)`,
+    opts:["6 ta satr","5 ta satr","3 ta satr","2 ta satr"], ans:0, exp:"Tashqi 2 marta × ichki 3 marta = 6 marta chiqadi.", out:"0 0\n0 1\n0 2\n1 0\n1 1\n1 2" },
+];
+
+let cur=0, score=0, answered=[], shuffledQ=[];
+let timer=null, timeLeft=30;
+
+function shuffle(a){ return [...a].sort(()=>Math.random()-.5); }
+
+function startGame(){
+  shuffledQ=shuffle(Q); cur=0; score=0; answered=[];
+  buildPips(); showQ();
+}
+
+function buildPips(){
+  const el=document.getElementById('pips'); el.innerHTML='';
+  shuffledQ.forEach((_,i)=>{
+    const p=document.createElement('div');
+    p.className='pip'+(i===0?' current':''); p.id='pip'+i;
+    el.appendChild(p);
+  });
+}
+
+function startTimer(){
+  clearInterval(timer); timeLeft=30;
+  const numEl=document.getElementById('timerNum');
+  const wrapEl=document.getElementById('timerWrap');
+  numEl.textContent=timeLeft;
+  wrapEl.classList.remove('danger');
+  timer=setInterval(()=>{
+    timeLeft--;
+    numEl.textContent=timeLeft;
+    if(timeLeft<=10) wrapEl.classList.add('danger');
+    if(timeLeft<=0){
+      clearInterval(timer);
+      timeUp();
+    }
+  },1000);
+}
+
+function timeUp(){
+  const q=shuffledQ[cur];
+  document.querySelectorAll('.option-btn').forEach(b=>b.disabled=true);
+  // Show correct answer
+  const allBtns=document.querySelectorAll('.option-btn');
+  allBtns.forEach((b,i)=>{ if(b.dataset.origIdx==q.ans) b.classList.add('correct'); });
+  answered.push(false);
+  document.getElementById('pip'+cur).className='pip wrong-pip';
+  showExpSection(false, q, '(Vaqt tugadi)');
+}
+
+function showQ(){
+  startTimer();
+  const q=shuffledQ[cur];
+  document.getElementById('qNum').textContent=`${cur+1} / ${shuffledQ.length}`;
+  document.getElementById('topicBadge').textContent=q.topic;
+  document.getElementById('diffBadge').textContent=q.diff;
+  document.getElementById('questionText').textContent=q.q;
+  document.getElementById('codeBlock').innerHTML=q.code.replace(/\\n/g,'\n');
+  document.getElementById('expSection').style.display='none';
+  document.getElementById('aiAnalysis').classList.remove('show');
+
+  const grid=document.getElementById('optionsGrid'); grid.innerHTML='';
+  const shuffledOpts=shuffle(q.opts.map((o,i)=>({text:o,origIdx:i})));
+  shuffledOpts.forEach(opt=>{
+    const col=document.createElement('div'); col.className='col-md-6';
+    const btn=document.createElement('button');
+    btn.className='option-btn'; btn.dataset.origIdx=opt.origIdx;
+    btn.innerHTML=opt.text.replace(/\n/g,'<br>');
+    btn.onclick=()=>answer(opt.origIdx,btn,shuffledOpts);
+    col.appendChild(btn); grid.appendChild(col);
+  });
+}
+
+function answer(idx,btn,opts){
+  clearInterval(timer);
+  const q=shuffledQ[cur];
+  document.querySelectorAll('.option-btn').forEach(b=>b.disabled=true);
+  const correct=(idx===q.ans);
+  if(correct){ btn.classList.add('correct'); score++; }
+  else {
+    btn.classList.add('wrong');
+    opts.forEach(o=>{
+      if(o.origIdx===q.ans){
+        document.querySelectorAll('.option-btn')[opts.indexOf(o)].classList.add('correct');
+      }
+    });
+    // AI Xato tahlili
+    askAI(q, q.opts[idx]);
+  }
+  answered.push(correct);
+  document.getElementById('pip'+cur).className='pip '+(correct?'done':'wrong-pip');
+  document.getElementById('scoreBadge').textContent=score+' xol';
+  showExpSection(correct, q);
+}
+
+async function askAI(q, selectedAnswer){
+  const box=document.getElementById('aiAnalysis');
+  const textEl=document.getElementById('aiAnalysisText');
+  box.classList.add('show');
+  textEl.innerHTML='<div class="ai-dots"><span></span><span></span><span></span></div>&nbsp;AI tahlil qilyapti...';
+
+  try {
+    const res=await fetch('/api/ai-chat/',{
+      method:'POST',
+      headers:{'Content-Type':'application/json','X-CSRFToken':CSRF},
+      body:JSON.stringify({
+        messages:[{
+          role:'user',
+          content:`Python test savolida xato qildim.\nSavol: "${q.q}"\nKod:\n${q.code.replace(/<[^>]*>/g,'')}\nMen tanladim: "${selectedAnswer}"\nTo'g'ri javob: "${q.opts[q.ans]}"\nIzoh: "${q.exp}"\n\nNima uchun xato qilganimni qisqacha (2-3 jumla) tushuntirib ber.`
+        }],
+        context:'quiz_error'
+      })
+    });
+    const data=await res.json();
+    if(data.success){
+      textEl.innerHTML=data.reply
+        .replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>')
+        .replace(/`([^`]+)`/g,'<code>$1</code>')
+        .replace(/\n/g,'<br>');
+    } else {
+      textEl.innerHTML=`<span style="color:var(--muted)">❌ <em>${q.exp}</em></span>`;
+    }
+  } catch(e){
+    textEl.innerHTML=`<span style="color:var(--muted)">💡 ${q.exp}</span>`;
+  }
+}
+
+function showExpSection(correct, q, prefix=''){
+  const exp=document.getElementById('expSection');
+  exp.style.display='block';
+  document.getElementById('expIcon').textContent=correct?'✅':'❌';
+  document.getElementById('expTitle').textContent=(correct?'To\'g\'ri! ':('Noto\'g\'ri! '+prefix)).trim();
+  document.getElementById('expText').textContent=q.exp;
+  document.getElementById('expOutput').innerHTML=q.out.replace(/\n/g,'<br>');
+  if(cur>=shuffledQ.length-1){
+    document.getElementById('nextBtn').textContent='🏁 Natijalarni ko\'rish';
+    document.getElementById('nextBtn').onclick=showFinal;
+  } else {
+    document.getElementById('nextBtn').textContent='Keyingi savol →';
+    document.getElementById('nextBtn').onclick=nextQuestion;
+  }
+}
+
+function nextQuestion(){
+  if(cur<shuffledQ.length-1){
+    cur++;
+    document.getElementById('pip'+cur).className='pip current';
+    showQ();
+  }
+}
+
+function showFinal(){
+  clearInterval(timer);
+  const pct=Math.round(score/shuffledQ.length*100);
+  const xp=pct===100?35:pct>=70?25:pct>=40?15:5;
+  const emoji=pct===100?'🏆':pct>=70?'🎉':pct>=40?'👍':'📚';
+  const title=pct===100?'Mukammal!':pct>=70?'Ajoyib!':pct>=40?'Yaxshi!':'Davom eting!';
+
+  // Save score
+  fetch('/games/api/save-score/',{
+    method:'POST',
+    headers:{'Content-Type':'application/json','X-CSRFToken':CSRF},
+    body:JSON.stringify({game_id:'python', score, max_score:shuffledQ.length, time_sec:0})
+  }).catch(()=>{});
+
+  document.querySelector('.container').innerHTML=`
+    <div class="text-center py-5">
+      <div style="font-size:5rem;margin-bottom:16px">${emoji}</div>
+      <h2 class="fw-bold mb-2">${title}</h2>
+      <p class="text-muted mb-4">${score} / ${shuffledQ.length} to'g'ri javob • ${pct}%</p>
+      <div class="d-flex justify-content-center gap-4 mb-4 flex-wrap">
+        <div class="gc-card px-4 py-3" style="min-width:110px">
+          <div style="font-family:'Orbitron',sans-serif;font-size:1.8rem;font-weight:900;color:var(--accent1)">${score}</div>
+          <div style="font-size:.75rem;color:var(--muted);letter-spacing:1px">TO'G'RI</div>
+        </div>
+        <div class="gc-card px-4 py-3" style="min-width:110px">
+          <div style="font-family:'Orbitron',sans-serif;font-size:1.8rem;font-weight:900;color:var(--red)">${shuffledQ.length-score}</div>
+          <div style="font-size:.75rem;color:var(--muted);letter-spacing:1px">XATO</div>
+        </div>
+        <div class="gc-card px-4 py-3" style="min-width:110px">
+          <div style="font-family:'Orbitron',sans-serif;font-size:1.8rem;font-weight:900;color:var(--yellow)">+${xp}</div>
+          <div style="font-size:.75rem;color:var(--muted);letter-spacing:1px">XP</div>
+        </div>
+      </div>
+      <div class="d-flex justify-content-center gap-3 mt-4 flex-wrap">
+        <button class="btn btn-warning btn-lg fw-bold px-5" onclick="location.reload()">
+          <i class="bi bi-arrow-repeat me-2"></i>Qayta o'ynash
+        </button>
+        <a href="/ai-chat/" class="btn btn-purple btn-lg px-4">
+          <i class="bi bi-robot me-2"></i>AI bilan muhokama qil
+        </a>
+        <a href="{% url 'games_hub' %}" class="btn btn-outline-secondary btn-lg">
+          <i class="bi bi-grid me-2"></i>O'yin Markazi
+        </a>
+      </div>
+    </div>`;
+}
+
+startGame();
+</script>
+{% endblock %}
+{% endblock %}

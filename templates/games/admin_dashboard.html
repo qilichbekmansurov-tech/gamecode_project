@@ -1,0 +1,86 @@
+{% extends 'base.html' %}
+{% block title %}Admin Dashboard{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1 class="page-title">📊 Admin Dashboard</h1>
+  <p class="page-subtitle">GameCode loyihasini boshqarish markazi</p>
+</div>
+
+<div class="stats-grid">
+  <div class="glass-card stat-card">
+    <div class="stat-value">{{ total_games }}</div>
+    <div class="stat-label">🎮 Jami O'yinlar</div>
+  </div>
+  <div class="glass-card stat-card">
+    <div class="stat-value">{{ active_games }}</div>
+    <div class="stat-label">✅ Faol O'yinlar</div>
+  </div>
+  <div class="glass-card stat-card">
+    <div class="stat-value">{{ total_students }}</div>
+    <div class="stat-label">👥 Talabalar</div>
+  </div>
+  <div class="glass-card stat-card">
+    <div class="stat-value">{{ completed_sessions }}</div>
+    <div class="stat-label">🏆 Yechilganlar</div>
+  </div>
+</div>
+
+<div class="grid-2" style="margin-bottom:32px">
+  <div>
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
+      <h2 style="font-size:20px;font-weight:600">🆕 So'nggi O'yinlar</h2>
+      <a href="{% url 'add_game' %}" class="btn btn-primary btn-sm">+ Qo'shish</a>
+    </div>
+    <div class="glass-card" style="overflow:hidden">
+      {% for game in recent_games %}
+      <div style="display:flex;align-items:center;gap:16px;padding:16px 20px;border-bottom:1px solid rgba(255,255,255,.04){% if forloop.last %};border-bottom:none{% endif %}">
+        <div style="flex:1;min-width:0">
+          <div style="font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ game.title }}</div>
+          <div style="font-size:12px;color:var(--text-secondary);margin-top:2px">{{ game.get_language_display }} · {{ game.plays_count }} marta o'ynaldi</div>
+        </div>
+        <span class="badge {% if game.is_active %}badge-success{% else %}badge-danger{% endif %}">{% if game.is_active %}Faol{% else %}Nofaol{% endif %}</span>
+        <a href="{% url 'edit_game' game.id %}" style="color:var(--primary-light);font-size:12px;text-decoration:none">Tahrirlash</a>
+      </div>
+      {% empty %}
+      <div style="padding:24px;text-align:center;color:var(--text-secondary)">O'yinlar yo'q</div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div>
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
+      <h2 style="font-size:20px;font-weight:600">🔥 Mashhur O'yinlar</h2>
+    </div>
+    <div class="glass-card" style="overflow:hidden">
+      {% for game in popular_games %}
+      <div style="display:flex;align-items:center;gap:16px;padding:16px 20px;border-bottom:1px solid rgba(255,255,255,.04){% if forloop.last %};border-bottom:none{% endif %}">
+        <div style="width:32px;height:32px;background:linear-gradient(135deg,var(--primary),var(--secondary));border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;flex-shrink:0">{{ forloop.counter }}</div>
+        <div style="flex:1;min-width:0">
+          <div style="font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ game.title }}</div>
+          <div style="font-size:12px;color:var(--text-secondary)">{{ game.plays_count }} marta o'ynaldi</div>
+        </div>
+        <span style="color:var(--warning);font-weight:700">{{ game.points_reward }}⭐</span>
+      </div>
+      {% empty %}
+      <div style="padding:24px;text-align:center;color:var(--text-secondary)">Hali o'yinlar yo'q</div>
+      {% endfor %}
+    </div>
+
+    <div style="margin-top:24px">
+      <h2 style="font-size:20px;font-weight:600;margin-bottom:16px">📂 Kategoriyalar</h2>
+      <div style="display:flex;flex-direction:column;gap:10px">
+        {% for cat in categories %}
+        <div class="glass-card" style="padding:14px 20px;display:flex;align-items:center;gap:12px">
+          <span style="font-size:24px">{{ cat.icon }}</span>
+          <div style="flex:1">
+            <div style="font-size:14px;font-weight:600">{{ cat.name }}</div>
+          </div>
+          <span class="badge badge-primary">{{ cat.game_count }} ta</span>
+        </div>
+        {% endfor %}
+        <a href="{% url 'manage_categories' %}" class="btn btn-secondary btn-sm" style="text-align:center">+ Kategoriya qo'shish</a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

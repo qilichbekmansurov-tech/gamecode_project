@@ -1,0 +1,327 @@
+{% extends "base.html" %}
+{% block title %}JS Maydoni — CodeLearn{% endblock %}
+{% block extra_css %}
+<style>
+.editor-wrap {
+  background: #1e1e2e;
+  border-radius: 12px;
+  border: 1px solid rgba(255,255,255,0.08);
+  overflow: hidden;
+}
+.editor-header {
+  background: #13131f;
+  padding: 10px 16px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-bottom: 1px solid rgba(255,255,255,0.06);
+}
+.dot { width:12px;height:12px;border-radius:50%; }
+textarea.code-input {
+  width: 100%;
+  background: #1e1e2e;
+  color: #cdd6f4;
+  border: none;
+  outline: none;
+  font-family: 'Fira Code', 'Courier New', monospace;
+  font-size: 0.95rem;
+  line-height: 1.7;
+  padding: 16px;
+  resize: vertical;
+  min-height: 280px;
+}
+.output-box {
+  background: #11111b;
+  border-radius: 10px;
+  border: 1px solid rgba(255,255,255,0.08);
+  font-family: 'Fira Code', monospace;
+  font-size: 0.9rem;
+  padding: 16px;
+  min-height: 120px;
+  color: #a6e3a1;
+}
+.output-box .err { color: #f38ba8; }
+.output-box .log { color: #a6e3a1; }
+.output-box .warn { color: #f9e2af; }
+
+.task-card {
+  background: rgba(255,193,7,0.06);
+  border: 1px solid rgba(255,193,7,0.2);
+  border-radius: 12px;
+  padding: 16px 20px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.task-card:hover, .task-card.active {
+  background: rgba(255,193,7,0.12);
+  border-color: rgba(255,193,7,0.5);
+}
+.task-card.done {
+  background: rgba(34,197,94,0.08);
+  border-color: rgba(34,197,94,0.3);
+}
+.hint-box {
+  background: rgba(96,165,250,0.08);
+  border: 1px solid rgba(96,165,250,0.2);
+  border-radius: 8px;
+  padding: 12px 16px;
+  font-size: 0.85rem;
+  color: #93c5fd;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4 px-4">
+  <div class="d-flex align-items-center gap-3 mb-4">
+    <a href="{% url 'games_hub' %}" class="btn btn-outline-secondary btn-sm">
+      <i class="bi bi-arrow-left me-1"></i>Orqaga
+    </a>
+    <div>
+      <h3 class="mb-0">⚡ JavaScript Maydoni</h3>
+      <small class="text-muted">Kod yozing — natijasini darhol ko'ring</small>
+    </div>
+    <div class="ms-auto d-flex gap-2 align-items-center">
+      <span class="badge bg-warning text-dark fs-6" id="xpBadge">0 / 50 XP</span>
+    </div>
+  </div>
+
+  <div class="row g-4">
+    <!-- Vazifalar -->
+    <div class="col-lg-3">
+      <h6 class="text-muted mb-3 text-uppercase" style="font-size:0.75rem;letter-spacing:1px">VAZIFALAR</h6>
+      <div id="taskList" class="d-flex flex-column gap-2"></div>
+    </div>
+
+    <!-- Muharrir -->
+    <div class="col-lg-5">
+      <div class="editor-wrap">
+        <div class="editor-header">
+          <div class="dot" style="background:#ff5f57"></div>
+          <div class="dot" style="background:#ffbd2e"></div>
+          <div class="dot" style="background:#28c840"></div>
+          <span class="text-muted small ms-2" id="editorTitle">script.js</span>
+          <div class="ms-auto d-flex gap-2">
+            <button class="btn btn-sm btn-outline-secondary py-0 px-2" onclick="clearCode()" style="font-size:0.75rem">Tozala</button>
+            <button class="btn btn-sm btn-warning py-0 px-3 fw-bold" onclick="runCode()" style="font-size:0.8rem">
+              ▶ Ishga tushir
+            </button>
+          </div>
+        </div>
+        <textarea class="code-input" id="codeEditor" spellcheck="false"></textarea>
+      </div>
+
+      <!-- Hint -->
+      <div class="hint-box mt-3" id="hintBox" style="display:none">
+        <i class="bi bi-lightbulb text-warning me-2"></i><span id="hintText"></span>
+      </div>
+      <div class="d-flex gap-2 mt-3">
+        <button class="btn btn-outline-secondary btn-sm" onclick="showHint()">
+          <i class="bi bi-lightbulb me-1"></i>Maslahat
+        </button>
+        <button class="btn btn-outline-success btn-sm" onclick="checkTask()">
+          <i class="bi bi-check-lg me-1"></i>Tekshir
+        </button>
+      </div>
+    </div>
+
+    <!-- Natija -->
+    <div class="col-lg-4">
+      <h6 class="text-muted mb-2 text-uppercase" style="font-size:0.75rem;letter-spacing:1px">NATIJA</h6>
+      <div class="output-box" id="outputBox">
+        <span class="text-muted">// Kod ishga tushganda natija shu yerda ko'rinadi...</span>
+      </div>
+
+      <h6 class="text-muted mt-4 mb-2 text-uppercase" style="font-size:0.75rem;letter-spacing:1px">TUSHUNTIRISH</h6>
+      <div class="gc-card p-3 rounded-3" id="explanationBox">
+        <p class="text-muted small mb-0" id="explanationText">Vazifani tanlang va boshlang!</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% block extra_js %}
+<script>
+const TASKS = [
+  {
+    id: 1, title: "Salom dunyo!",
+    desc: "console.log() bilan 'Salom, Dunyo!' chiqaring",
+    starter: "// Bu yerda kod yozing\n\n",
+    hint: "console.log('Bu yerga matn') — qo'shtirnoq ichiga matningizni yozing",
+    explanation: "console.log() JavaScript'da eng ko'p ishlatiladigan buyruq. U konsolga istalgan narsani chiqaradi.",
+    check: (logs) => logs.some(l => l.includes("Salom") && l.includes("Dunyo")),
+    xp: 5
+  },
+  {
+    id: 2, title: "O'zgaruvchilar",
+    desc: "ism va yosh o'zgaruvchilarini yaratib, ikkalasini ham chiqaring",
+    starter: "// o'zgaruvchi yaratish: let nom = qiymat;\n\n",
+    hint: "let ism = 'Ali'; let yosh = 15; keyin ikkalasini console.log() bilan chiqaring",
+    explanation: "let — zamonaviy JavaScript'da o'zgaruvchi yaratish usuli. O'zgaruvchiga keyin yangi qiymat berish mumkin.",
+    check: (logs) => logs.length >= 2,
+    xp: 8
+  },
+  {
+    id: 3, title: "Hisob-kitob",
+    desc: "Ikki son qo'shib, ko'paytirib natijalarni chiqaring",
+    starter: "let a = 12;\nlet b = 8;\n\n// a+b va a*b ni chiqaring\n",
+    hint: "console.log(a + b); va console.log(a * b); dan foydalaning",
+    explanation: "JavaScript'da matematik amallar: + (qo'shish), - (ayirish), * (ko'paytirish), / (bo'lish), % (qoldiq)",
+    check: (logs) => logs.some(l => l.includes("20")) && logs.some(l => l.includes("96")),
+    xp: 8
+  },
+  {
+    id: 4, title: "If-Else shart",
+    desc: "son = 15 bo'lsa, juft yoki toq ekanligini aniqlab chiqaring",
+    starter: "let son = 15;\n\n// if-else bilan tekshiring\n",
+    hint: "if (son % 2 === 0) { console.log('Juft') } else { console.log('Toq') }",
+    explanation: "% (modul) operatori bo'lishdan qoldiqni qaytaradi. Juft son 2 ga bo'linganda qoldiq 0 bo'ladi.",
+    check: (logs) => logs.some(l => l.toLowerCase().includes("toq") || l.toLowerCase().includes("juft")),
+    xp: 10
+  },
+  {
+    id: 5, title: "For tsikl",
+    desc: "1 dan 5 gacha sonlarni for tsikl bilan chiqaring",
+    starter: "// for tsikl: for(let i = boshlash; shart; o'zgartirish)\n\n",
+    hint: "for (let i = 1; i <= 5; i++) { console.log(i); }",
+    explanation: "For tsikl uch qismdan iborat: boshlash qiymati, davom etish sharti, har qadam o'zgarishi.",
+    check: (logs) => ["1","2","3","4","5"].every(n => logs.includes(n)),
+    xp: 10
+  },
+  {
+    id: 6, title: "Funksiya",
+    desc: "Ism qabul qilib, 'Salom, [ism]!' qaytaradigan funksiya yozing",
+    starter: "// function nom(parametr) { return natija; }\n\n",
+    hint: "function salom(ism) { return 'Salom, ' + ism + '!'; } console.log(salom('Ali'));",
+    explanation: "Funksiyalar — qayta ishlatiladigan kod bloklari. return kalit so'zi qiymat qaytaradi.",
+    check: (logs) => logs.some(l => l.startsWith("Salom,")),
+    xp: 10
+  }
+];
+
+let currentTask = 0, xpEarned = 0, completed = new Set();
+let capturedLogs = [];
+
+// Override console.log
+const origLog = console.log;
+console.log = (...args) => {
+  origLog(...args);
+  const str = args.map(a => typeof a === 'object' ? JSON.stringify(a) : String(a)).join(' ');
+  capturedLogs.push(str);
+  const box = document.getElementById('outputBox');
+  const line = document.createElement('div');
+  line.className = 'log';
+  line.textContent = str;
+  box.appendChild(line);
+};
+
+function buildTaskList() {
+  const list = document.getElementById('taskList');
+  list.innerHTML = '';
+  TASKS.forEach((t, i) => {
+    const d = document.createElement('div');
+    d.className = `task-card${i === currentTask ? ' active' : ''}${completed.has(t.id) ? ' done' : ''}`;
+    d.innerHTML = `
+      <div class="d-flex align-items-center gap-2">
+        <span style="font-size:1.1rem">${completed.has(t.id) ? '✅' : '🔵'}</span>
+        <div>
+          <div class="fw-semibold" style="font-size:0.9rem">${t.title}</div>
+          <div class="text-muted" style="font-size:0.75rem">${t.xp} XP</div>
+        </div>
+      </div>`;
+    d.onclick = () => loadTask(i);
+    list.appendChild(d);
+  });
+}
+
+function loadTask(idx) {
+  currentTask = idx;
+  const t = TASKS[idx];
+  document.getElementById('codeEditor').value = t.starter;
+  document.getElementById('explanationText').textContent = t.explanation;
+  document.getElementById('hintBox').style.display = 'none';
+  clearOutput();
+  buildTaskList();
+}
+
+function clearOutput() {
+  document.getElementById('outputBox').innerHTML = '<span class="text-muted">// Natija shu yerda...</span>';
+}
+
+function clearCode() {
+  document.getElementById('codeEditor').value = TASKS[currentTask].starter;
+  clearOutput();
+}
+
+function showHint() {
+  const h = document.getElementById('hintBox');
+  h.style.display = 'block';
+  document.getElementById('hintText').textContent = TASKS[currentTask].hint;
+}
+
+function runCode() {
+  capturedLogs = [];
+  clearOutput();
+  const code = document.getElementById('codeEditor').value;
+  const box = document.getElementById('outputBox');
+  box.innerHTML = '';
+  try {
+    // Redirect alert
+    const origAlert = window.alert;
+    window.alert = (msg) => {
+      capturedLogs.push(String(msg));
+      const line = document.createElement('div');
+      line.className = 'warn';
+      line.textContent = '⚠ alert: ' + msg;
+      box.appendChild(line);
+    };
+    eval(code);
+    window.alert = origAlert;
+    if (box.innerHTML === '') {
+      box.innerHTML = '<span class="text-muted">// Hech narsa chiqmadi. console.log() dan foydalaning.</span>';
+    }
+  } catch(e) {
+    const err = document.createElement('div');
+    err.className = 'err';
+    err.textContent = '❌ Xato: ' + e.message;
+    box.appendChild(err);
+  }
+}
+
+function checkTask() {
+  runCode();
+  setTimeout(() => {
+    const t = TASKS[currentTask];
+    if (t.check(capturedLogs)) {
+      if (!completed.has(t.id)) {
+        completed.add(t.id);
+        xpEarned += t.xp;
+        document.getElementById('xpBadge').textContent = `${xpEarned} / 50 XP`;
+        showToast(`✅ ${t.title} — +${t.xp} XP!`, 'success');
+      } else {
+        showToast('✅ Allaqachon bajarilgan!', 'info');
+      }
+      buildTaskList();
+      if (completed.size === TASKS.length) {
+        showToast('🏆 Barcha vazifalar bajarildi! +50 XP!', 'warning');
+      }
+    } else {
+      showToast('❌ Hali to\'g\'ri emas. Maslahatni ko\'ring!', 'danger');
+    }
+  }, 100);
+}
+
+function showToast(msg, type) {
+  const t = document.createElement('div');
+  t.className = `alert alert-${type} position-fixed bottom-0 end-0 m-4`;
+  t.style.cssText = 'z-index:9999;min-width:280px;animation:fadeIn 0.3s';
+  t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 3000);
+}
+
+buildTaskList();
+loadTask(0);
+</script>
+{% endblock %}
+{% endblock %}

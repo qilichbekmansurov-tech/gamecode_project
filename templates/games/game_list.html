@@ -1,0 +1,46 @@
+{% extends 'base.html' %}
+{% block title %}O'yinlar{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1 class="page-title">🎮 Barcha O'yinlar</h1>
+  <p class="page-subtitle">O'zingizga mos o'yinni tanlang va dasturlashni o'rganing</p>
+</div>
+
+<div class="filter-chips">
+  <a href="{% url 'game_list' %}" class="chip {% if not selected_category and not selected_difficulty %}active{% endif %}">Barchasi</a>
+  {% for cat in categories %}
+  <a href="{% url 'game_list' %}?category={{ cat.id }}" class="chip {% if selected_category == cat.id|stringformat:'s' %}active{% endif %}">{{ cat.icon }} {{ cat.name }}</a>
+  {% endfor %}
+  <span style="width:1px;background:rgba(255,255,255,.1);margin:0 4px"></span>
+  <a href="{% url 'game_list' %}?difficulty=easy{% if selected_category %}&category={{ selected_category }}{% endif %}" class="chip {% if selected_difficulty == 'easy' %}active{% endif %}">🟢 Oson</a>
+  <a href="{% url 'game_list' %}?difficulty=medium{% if selected_category %}&category={{ selected_category }}{% endif %}" class="chip {% if selected_difficulty == 'medium' %}active{% endif %}">🟡 O'rta</a>
+  <a href="{% url 'game_list' %}?difficulty=hard{% if selected_category %}&category={{ selected_category }}{% endif %}" class="chip {% if selected_difficulty == 'hard' %}active{% endif %}">🔴 Qiyin</a>
+</div>
+
+<div class="games-grid">
+  {% for game in games %}
+  <a href="{% url 'play_game' game.id %}" class="game-card glass-card">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px">
+      <span class="game-difficulty difficulty-{{ game.difficulty }}">{{ game.get_difficulty_display }}</span>
+      <span class="game-language-badge">{{ game.language }}</span>
+    </div>
+    <div class="game-title">{{ game.title }}</div>
+    <div class="game-desc">{{ game.description }}</div>
+    <div class="game-footer">
+      <div class="game-points">⭐ {{ game.points_reward }} ball</div>
+      {% if game.id in completed_ids %}
+      <div class="completed-badge">✅ Yakunlangan</div>
+      {% else %}
+      <div style="font-size:12px;color:var(--text-secondary)">▶️ O'ynash</div>
+      {% endif %}
+    </div>
+  </a>
+  {% empty %}
+  <div class="glass-card" style="padding:48px;text-align:center;grid-column:1/-1">
+    <div style="font-size:48px;margin-bottom:16px">🔍</div>
+    <div style="font-size:18px;font-weight:600;margin-bottom:8px">O'yinlar topilmadi</div>
+    <div style="color:var(--text-secondary)">Boshqa filtr tanlang</div>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block title %}Ro'yxatdan o'tish — CodeQuest{% endblock %}
+{% block extra_css %}
+<style>
+.logo-title{font-family:'Orbitron',sans-serif;font-size:1.7rem;font-weight:900;
+  background:linear-gradient(135deg,var(--accent1),var(--accent2),var(--accent3));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;letter-spacing:2px}
+.logo-sub{font-size:.75rem;color:var(--muted);letter-spacing:3px;text-transform:uppercase;margin-top:3px}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="particles-wrap" id="p-wrap"></div>
+
+<div class="min-vh-100 d-flex align-items-center justify-content-center py-5"
+     style="position:relative;z-index:5">
+  <div style="width:100%;max-width:500px;padding:0 16px">
+
+    <!-- Logo -->
+    <div class="text-center mb-4 anim-fade-scale">
+      <div style="font-size:3rem;margin-bottom:10px">🚀</div>
+      <div class="logo-title">CodeQuest'ga Qo'shiling</div>
+      <div class="logo-sub">Bugun sarguzashtingizni boshlang</div>
+    </div>
+
+    <div class="auth-card p-4 anim-fade-up" style="animation-delay:.08s">
+
+      {% if form.non_field_errors %}
+      <div class="mb-3 p-3 rounded-3"
+           style="background:rgba(248,113,113,0.10);border:1px solid rgba(248,113,113,0.28);color:#fca5a5;font-size:.85rem">
+        ⚠️ {{ form.non_field_errors.0 }}
+      </div>
+      {% endif %}
+
+      <form method="post" novalidate>
+        {% csrf_token %}
+
+        {% for field in form %}
+        <div class="mb-3">
+          <label class="form-label">{{ field.label }}</label>
+          {{ field }}
+          {% if field.errors %}
+          <div class="text-danger small mt-1" style="font-size:.8rem">
+            <i class="bi bi-exclamation-circle me-1"></i>{{ field.errors.0 }}
+          </div>
+          {% endif %}
+          {% if field.help_text %}
+          <div class="text-muted mt-1" style="font-size:.75rem">{{ field.help_text }}</div>
+          {% endif %}
+        </div>
+        {% endfor %}
+
+        <button type="submit" class="btn btn-glow w-100 py-3 mt-2">
+          <i class="bi bi-rocket me-2"></i>HISOB YARATISH
+        </button>
+      </form>
+
+      <div class="text-center mt-4 small">
+        <span class="text-muted">Hisobingiz bormi?</span>
+        <a href="{% url 'login' %}" class="text-accent1 fw-semibold ms-1">Kirish</a>
+      </div>
+    </div>
+
+    <!-- Feature hints -->
+    <div class="d-flex gap-2 mt-4 flex-wrap justify-content-center anim-fade-up" style="animation-delay:.2s">
+      <span class="tag tag-cyan"><i class="bi bi-controller me-1"></i>9+ o'yin</span>
+      <span class="tag tag-purple"><i class="bi bi-robot me-1"></i>AI yordamchi</span>
+      <span class="tag tag-yellow"><i class="bi bi-trophy me-1"></i>Reyting</span>
+      <span class="tag tag-green"><i class="bi bi-lightning me-1"></i>XP tizimi</span>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function(){
+  const wrap = document.getElementById('p-wrap');
+  const c = ['#00f5d4','#8b5cf6','#f472b6'];
+  for(let i=0;i<25;i++){
+    const p = document.createElement('div');
+    p.className='particle';
+    const s=Math.random()*3+1;
+    p.style.cssText=`left:${Math.random()*100}%;width:${s}px;height:${s}px;
+      animation-duration:${Math.random()*13+7}s;animation-delay:${Math.random()*10}s;
+      background:${c[Math.floor(Math.random()*3)]}`;
+    wrap.appendChild(p);
+  }
+})();
+</script>
+{% endblock %}

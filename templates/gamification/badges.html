@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Nishonlar — GameCode{% endblock %}
+{% block content %}
+<div class="container py-4" style="max-width:900px">
+  <h3 class="mb-2"><i class="bi bi-award text-warning me-2"></i>Nishonlar</h3>
+  <p class="text-muted mb-4">{{ earned_count }} / {{ badges_data|length }} qo'lga kiritildi</p>
+  <div class="row g-3">
+    {% for badge, earned in badges_data %}
+    <div class="col-6 col-md-4 col-lg-3">
+      <div class="gc-card p-4 rounded-4 text-center h-100 {% if not earned %}opacity-50{% endif %}">
+        <div class="rounded-circle mx-auto mb-3 d-flex align-items-center justify-content-center"
+          style="width:64px;height:64px;background:{% if earned %}rgba(255,193,7,.2){% else %}rgba(255,255,255,.05){% endif %};border:2px solid {% if earned %}rgba(255,193,7,.5){% else %}rgba(255,255,255,.1){% endif %}">
+          <i class="bi {{ badge.icon }} fs-3 {% if earned %}text-warning{% else %}text-secondary{% endif %}"></i>
+        </div>
+        <div class="fw-semibold mb-1">{{ badge.name }}</div>
+        <div class="text-muted small mb-2">{{ badge.description }}</div>
+        {% if earned %}
+        <span class="badge bg-success"><i class="bi bi-check me-1"></i>Qo'lga kiritildi</span>
+        {% else %}
+        <span class="badge bg-secondary">+{{ badge.xp_reward }} XP</span>
+        {% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

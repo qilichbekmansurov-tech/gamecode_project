@@ -1,0 +1,232 @@
+{% extends "base.html" %}
+{% block title %}Loop Simulyator — GameCode{% endblock %}
+{% block extra_css %}
+<style>
+.code-display {
+  background:#1e1e2e; border-radius:10px; padding:20px 24px;
+  font-family:'Fira Code',monospace; font-size:.98rem; line-height:1.8;
+  border:1px solid rgba(255,193,7,.2);
+}
+.code-display .keyword{color:#c084fc}.code-display .number{color:#fb923c}
+.code-display .string{color:#86efac}.code-display .func{color:#60a5fa}
+
+.answer-option {
+  background:rgba(30,30,60,.8); border:2px solid rgba(255,193,7,.2);
+  border-radius:10px; padding:12px 20px; cursor:pointer;
+  transition:all .2s; font-family:'Fira Code',monospace; font-size:.88rem;
+}
+.answer-option:hover  { border-color:rgba(255,193,7,.6); background:rgba(40,40,80,.9); }
+.answer-option.correct{ border-color:#22c55e; background:rgba(34,197,94,.1); color:#86efac; }
+.answer-option.wrong  { border-color:#ef4444; background:rgba(239,68,68,.1); color:#fca5a5; }
+.answer-option.disabled{ pointer-events:none; opacity:.7; }
+
+.output-box {
+  background:#0f172a; border:1px solid rgba(34,197,94,.3); border-radius:8px;
+  font-family:'Fira Code',monospace; padding:14px; min-height:60px;
+  font-size:.9rem; color:#86efac;
+}
+.progress-pip { width:32px; height:8px; border-radius:4px; background:rgba(255,255,255,.1); transition:background .3s; }
+.progress-pip.done  { background:#22c55e; }
+.progress-pip.active{ background:#ffc107; }
+.progress-pip.wrong-pip{ background:#ef4444; }
+
+.animate-output span { display:inline-block; animation:popIn .3s ease backwards; }
+@keyframes popIn { from{transform:scale(0);opacity:0} to{transform:scale(1);opacity:1} }
+
+.lb-row{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;}
+.lb-row:hover{background:rgba(255,255,255,.04);}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(255,215,0,.5)}50%{box-shadow:0 0 0 10px rgba(255,215,0,0)}}
+.new-record-anim{animation:pulse 1s ease 3;}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container py-4" style="max-width:1100px">
+  <div class="d-flex align-items-center gap-3 mb-4">
+    <a href="{% url 'games_hub' %}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left"></i></a>
+    <div>
+      <h3 class="mb-0">🔄 Loop Simulyator</h3>
+      <small class="text-muted">Kodni o'qib, nima chiqishini taxmin qiling</small>
+    </div>
+    <div class="ms-auto"><span class="badge bg-warning text-dark fs-6" id="scoreDisplay">0 / 0</span></div>
+  </div>
+
+  <div class="row g-4">
+    <!-- ── O'yin maydoni ── -->
+    <div class="col-lg-8">
+      <div class="d-flex gap-2 mb-4" id="progressPips"></div>
+
+      <div class="gc-card p-4 rounded-4 mb-4">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <span class="badge bg-secondary">Python</span>
+          <span class="text-muted small" id="questionNum"></span>
+        </div>
+        <div class="code-display" id="codeDisplay"></div>
+      </div>
+
+      <div class="gc-card p-4 rounded-4 mb-4">
+        <h6 class="text-warning mb-3" id="questionText"><i class="bi bi-question-circle me-2"></i>Bu kod nima chiqaradi?</h6>
+        <div id="options" class="d-flex flex-column gap-2"></div>
+      </div>
+
+      <div class="gc-card p-4 rounded-4" id="explanationCard" style="display:none">
+        <div class="d-flex align-items-start gap-3">
+          <span id="expIcon" class="fs-3"></span>
+          <div class="flex-grow-1">
+            <h6 id="expTitle" class="mb-1"></h6>
+            <p id="expText" class="text-muted mb-2 small"></p>
+            <div class="output-box animate-output" id="expOutput"></div>
+          </div>
+        </div>
+        <div id="newRecordBadge" style="display:none" class="alert alert-warning py-2 mt-3 new-record-anim">🎉 Yangi shaxsiy rekord!</div>
+        <button class="btn btn-warning mt-3 fw-bold" id="nextBtn" onclick="nextQuestion()">
+          Keyingi savol <i class="bi bi-arrow-right ms-1"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- ── Leaderboard ── -->
+    <div class="col-lg-4">
+      <div class="gc-card p-4 rounded-4 sticky-top" style="top:80px">
+        <h6 class="fw-bold mb-1"><i class="bi bi-trophy-fill text-warning me-2"></i>Reyting</h6>
+        <small class="text-muted d-block mb-3">Eng ko'p to'g'ri javoblar</small>
+        <div class="mb-3 p-3 rounded-3" style="background:rgba(255,193,7,.07);border:1px solid rgba(255,193,7,.2)">
+          <div class="d-flex justify-content-between"><span class="small text-muted">Shaxsiy rekord:</span><span class="fw-bold text-warning" id="personalBest">{{ personal_best.score|default:0 }} ball</span></div>
+        </div>
+        <div id="leaderboardList">
+          {% if leaderboard %}
+            {% for entry in leaderboard %}
+            <div class="lb-row">
+              <span class="fw-bold" style="min-width:24px">{% if forloop.counter == 1 %}🥇{% elif forloop.counter == 2 %}🥈{% elif forloop.counter == 3 %}🥉{% else %}{{ forloop.counter }}{% endif %}</span>
+              <div class="flex-grow-1"><div class="small fw-semibold">{{ entry.user__username }}</div><div class="text-muted" style="font-size:.72rem">{{ entry.user__level }}</div></div>
+              <span class="badge bg-warning text-dark">{{ entry.best }}</span>
+            </div>
+            {% endfor %}
+          {% else %}
+            <div class="text-center text-muted py-4"><i class="bi bi-trophy display-6 d-block mb-2 opacity-25"></i><small>Birinchi bo'ling!</small></div>
+          {% endif %}
+        </div>
+        <div class="mt-4 p-3 rounded-3" style="background:rgba(16,185,129,.07);border:1px solid rgba(16,185,129,.2)">
+          <small class="text-success fw-semibold"><i class="bi bi-info-circle me-1"></i>Ball tizimi:</small>
+          <ul class="text-muted mt-2 mb-0 ps-3" style="font-size:.78rem">
+            <li>Har to'g'ri javob → 1 ball</li>
+            <li>8/8 → bonus XP</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% block extra_js %}
+<script>
+const GAME_ID='loop', CSRF_TOKEN='{{ csrf_token }}';
+const QUESTIONS=[
+  {code:`<span class="keyword">for</span> i <span class="keyword">in</span> <span class="func">range</span>(<span class="number">3</span>):\n    <span class="func">print</span>(i)`,question:"Bu kod nima chiqaradi?",options:["0\n1\n2","1\n2\n3","0\n1\n2\n3","Xato"],correct:0,explanation:"range(3) → 0,1,2 (3 ta son, 0 dan boshlanadi)",output:"0\n1\n2"},
+  {code:`s = <span class="number">0</span>\n<span class="keyword">for</span> i <span class="keyword">in</span> <span class="func">range</span>(<span class="number">1</span>, <span class="number">5</span>):\n    s += i\n<span class="func">print</span>(s)`,question:"s qiymatini toping:",options:["10","15","6","4"],correct:0,explanation:"1+2+3+4 = 10. range(1,5) → 1,2,3,4",output:"10"},
+  {code:`<span class="keyword">for</span> i <span class="keyword">in</span> <span class="func">range</span>(<span class="number">5</span>, <span class="number">0</span>, -<span class="number">1</span>):\n    <span class="func">print</span>(i)`,question:"Bu kod nima chiqaradi?",options:["5\n4\n3\n2\n1","4\n3\n2\n1\n0","5\n4\n3\n2\n1\n0","Xato"],correct:0,explanation:"range(5,0,-1) → 5,4,3,2,1 (kamayib ketadi, 0 kirmaydi)",output:"5\n4\n3\n2\n1"},
+  {code:`<span class="keyword">for</span> i <span class="keyword">in</span> <span class="func">range</span>(<span class="number">10</span>):\n    <span class="keyword">if</span> i % <span class="number">2</span> == <span class="number">0</span>:\n        <span class="func">print</span>(i)`,question:"Nechta son chiqadi?",options:["5 ta son","4 ta son","6 ta son","10 ta son"],correct:0,explanation:"0,2,4,6,8 → 5 ta juft son (range(10) = 0..9)",output:"0\n2\n4\n6\n8"},
+  {code:`natija = <span class="number">1</span>\n<span class="keyword">for</span> i <span class="keyword">in</span> <span class="func">range</span>(<span class="number">1</span>, <span class="number">4</span>):\n    natija *= i\n<span class="func">print</span>(natija)`,question:"natija o'zgaruvchisi?",options:["6","9","3","12"],correct:0,explanation:"1×1×2×3 = 6. Faktorial hisoblash!",output:"6"},
+  {code:`<span class="keyword">while</span> <span class="keyword">True</span>:\n    <span class="func">print</span>(<span class="string">"Salom"</span>)\n    <span class="keyword">break</span>`,question:"'Salom' necha marta chiqadi?",options:["1 marta","Cheksiz","0 marta","2 marta"],correct:0,explanation:"break buyrug'i tsiklni darhol to'xtatadi.",output:"Salom"},
+  {code:`sons = [<span class="number">10</span>, <span class="number">20</span>, <span class="number">30</span>]\n<span class="keyword">for</span> n <span class="keyword">in</span> sons:\n    <span class="func">print</span>(n * <span class="number">2</span>)`,question:"Massiv elementlari 2 ga ko'paytiriladi:",options:["20\n40\n60","10\n20\n30","2\n4\n6","30\n40\n50"],correct:0,explanation:"Massiv ustidan for tsikli.",output:"20\n40\n60"},
+  {code:`<span class="keyword">for</span> i <span class="keyword">in</span> <span class="func">range</span>(<span class="number">3</span>):\n    <span class="keyword">for</span> j <span class="keyword">in</span> <span class="func">range</span>(<span class="number">2</span>):\n        <span class="func">print</span>(<span class="string">f"</span>{i},{j}<span class="string">"</span>)`,question:"Ichki tsikl jami necha marta ishlaydi?",options:["6 marta","5 marta","3 marta","9 marta"],correct:0,explanation:"Tashqi 3 × ichki 2 = 6 marta.",output:"0,0\n0,1\n1,0\n1,1\n2,0\n2,1"},
+];
+
+let current=0,score=0,results=[],gameStartTime=Date.now();
+
+function initGame(){
+  current=0;score=0;results=[];gameStartTime=Date.now();
+  const pips=document.getElementById('progressPips'); pips.innerHTML='';
+  QUESTIONS.forEach((_,i)=>{
+    const p=document.createElement('div');
+    p.className=`progress-pip${i===0?' active':''}`;p.id=`pip-${i}`;pips.appendChild(p);
+  });
+  showQuestion();
+}
+
+function showQuestion(){
+  const q=QUESTIONS[current];
+  document.getElementById('codeDisplay').innerHTML=q.code;
+  document.getElementById('questionNum').textContent=`${current+1} / ${QUESTIONS.length}`;
+  document.getElementById('questionText').innerHTML=`<i class="bi bi-question-circle me-2"></i>${q.question}`;
+  document.getElementById('explanationCard').style.display='none';
+  updateScore();
+  const opts=document.getElementById('options'); opts.innerHTML='';
+  q.options.forEach((opt,i)=>{
+    const btn=document.createElement('button');
+    btn.className='answer-option';
+    btn.innerHTML=opt.replace(/\n/g,'<br>');
+    btn.onclick=()=>selectAnswer(i,btn);
+    opts.appendChild(btn);
+  });
+}
+
+function selectAnswer(idx,btn){
+  const q=QUESTIONS[current];
+  document.querySelectorAll('.answer-option').forEach(b=>b.classList.add('disabled'));
+  const isRight=idx===q.correct;
+  if(isRight){btn.classList.add('correct');score++;results.push(true);document.getElementById(`pip-${current}`).className='progress-pip done';}
+  else{btn.classList.add('wrong');results.push(false);document.querySelectorAll('.answer-option')[q.correct].classList.add('correct');document.getElementById(`pip-${current}`).className='progress-pip wrong-pip';}
+  
+  const card=document.getElementById('explanationCard'); card.style.display='block';
+  document.getElementById('expIcon').textContent=isRight?'✅':'❌';
+  document.getElementById('expTitle').textContent=isRight?'Ajoyib! To\'g\'ri javob!':'Noto\'g\'ri. Shunday bo\'lishi kerak:';
+  document.getElementById('expText').textContent=q.explanation;
+  const outEl=document.getElementById('expOutput'); outEl.innerHTML='';
+  q.output.split('\n').forEach((line,li)=>{
+    const span=document.createElement('span');
+    span.textContent=line; span.style.animationDelay=`${li*.15}s`; span.style.display='block';
+    outEl.appendChild(span);
+  });
+  const nextBtn=document.getElementById('nextBtn');
+  if(current>=QUESTIONS.length-1){nextBtn.textContent='Natijalarni ko\'rish';nextBtn.onclick=showFinal;}
+  updateScore();
+}
+
+function nextQuestion(){
+  if(current<QUESTIONS.length-1){
+    current++;document.getElementById(`pip-${current}`).classList.add('active');showQuestion();
+  }
+}
+
+async function showFinal(){
+  const timeSec=(Date.now()-gameStartTime)/1000;
+  const pct=Math.round(score/QUESTIONS.length*100);
+  const xp=pct===100?35:pct>=75?25:pct>=50?15:5;
+  document.getElementById('explanationCard').innerHTML=`
+    <div class="text-center py-2">
+      <div class="display-3 mb-3">${pct===100?'🏆':pct>=75?'🎉':pct>=50?'👍':'📚'}</div>
+      <h4>${pct===100?'Mukammal!':pct>=75?'Juda yaxshi!':pct>=50?'Yaxshi!':'Davom eting!'}</h4>
+      <p class="text-muted">${score}/${QUESTIONS.length} to'g'ri (${pct}%)</p>
+      <div class="badge bg-warning text-dark fs-5 mb-3">+${xp} XP</div>
+      <div id="newRecordBadge2" style="display:none" class="alert alert-warning py-2 mb-3 new-record-anim">🎉 Yangi shaxsiy rekord!</div><br>
+      <button class="btn btn-warning btn-lg fw-bold px-5" onclick="initGame()"><i class="bi bi-arrow-repeat me-2"></i>Qayta o'ynash</button>
+    </div>`;
+  document.getElementById('explanationCard').style.display='block';
+
+  try{
+    const res=await fetch('/games/api/save-score/',{
+      method:'POST',
+      headers:{'Content-Type':'application/json','X-CSRFToken':CSRF_TOKEN},
+      body:JSON.stringify({game_id:GAME_ID,score,max_score:QUESTIONS.length,time_sec:timeSec})
+    });
+    const data=await res.json();
+    const nr=document.getElementById('newRecordBadge2');
+    if(data.is_new_record && nr) nr.style.display='block';
+    if(data.leaderboard) updateLeaderboard(data.leaderboard);
+    const curBest=parseInt(document.getElementById('personalBest').textContent)||0;
+    document.getElementById('personalBest').textContent=Math.max(score,curBest)+' ball';
+  }catch(e){console.error(e);}
+}
+
+function updateLeaderboard(lb){
+  const medals=['🥇','🥈','🥉'];
+  const html=lb.map((e,i)=>`<div class="lb-row"><span class="fw-bold" style="min-width:24px">${medals[i]||i+1}</span><div class="flex-grow-1"><div class="small fw-semibold">${e.user__username}</div><div class="text-muted" style="font-size:.72rem">${e.user__level}</div></div><span class="badge bg-warning text-dark">${e.best}</span></div>`).join('');
+  document.getElementById('leaderboardList').innerHTML=html||'<div class="text-center text-muted py-3"><small>Birinchi bo\'ling!</small></div>';
+}
+
+function updateScore(){document.getElementById('scoreDisplay').textContent=`${score} / ${QUESTIONS.length}`;}
+initGame();
+</script>
+{% endblock %}
+{% endblock %}

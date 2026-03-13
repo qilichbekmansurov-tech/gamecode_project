@@ -1,0 +1,298 @@
+{% extends "base.html" %}
+{% block title %}Bug Ovchi — GameCode{% endblock %}
+{% block extra_css %}
+<style>
+.code-line {
+  display:flex; align-items:center; padding:7px 12px; border-radius:6px;
+  cursor:pointer; transition:all 0.2s; border:2px solid transparent;
+  font-family:'Fira Code',monospace; font-size:.88rem; gap:12px;
+}
+.code-line:hover  { background:rgba(255,193,7,.08); border-color:rgba(255,193,7,.3); }
+.code-line .line-num  { color:#4b5563; min-width:24px; text-align:right; font-size:.78rem; }
+.code-line .line-text { flex:1; color:#e2e8f0; }
+.code-line.selected { background:rgba(255,193,7,.12); border-color:rgba(255,193,7,.6); }
+.code-line.correct  { background:rgba(34,197,94,.1);  border-color:#22c55e; }
+.code-line.wrong    { background:rgba(239,68,68,.1);  border-color:#ef4444; animation:shake .4s; }
+
+@keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-6px)} 75%{transform:translateX(6px)} }
+
+.hint-btn { background:rgba(255,193,7,.1); border:1px solid rgba(255,193,7,.3); color:#fbbf24; transition:all .2s; }
+.hint-btn:hover { background:rgba(255,193,7,.2); }
+
+.star { font-size:1.6rem; transition:all .3s; }
+.star.dim { filter:grayscale(1); opacity:.3; }
+
+.kw{color:#c084fc}.fn{color:#60a5fa}.st{color:#86efac}.nm{color:#fb923c}.cm{color:#6b7280}
+
+.lb-row{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;}
+.lb-row:hover{background:rgba(255,255,255,.04);}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(255,215,0,.5)}50%{box-shadow:0 0 0 10px rgba(255,215,0,0)}}
+.new-record-anim{animation:pulse 1s ease 3;}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container py-4" style="max-width:1100px">
+  <!-- Header -->
+  <div class="d-flex align-items-center gap-3 mb-4">
+    <a href="{% url 'games_hub' %}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left"></i></a>
+    <div>
+      <h3 class="mb-0">🐛 Bug Ovchi</h3>
+      <small class="text-muted">Koddagi xato qatorni bosib toping</small>
+    </div>
+    <div class="ms-auto d-flex gap-2 align-items-center">
+      <div id="stars" class="d-flex gap-1">
+        <span class="star" id="s1">⭐</span><span class="star" id="s2">⭐</span><span class="star" id="s3">⭐</span>
+      </div>
+      <span class="badge bg-warning text-dark fs-6 ms-2" id="scoreDisplay">0 / 0</span>
+    </div>
+  </div>
+
+  <div class="row g-4">
+    <!-- ── O'yin maydoni ── -->
+    <div class="col-lg-8">
+      <!-- Task card -->
+      <div class="gc-card p-4 rounded-4 mb-4" style="border-left:3px solid #fbbf24">
+        <div class="d-flex justify-content-between align-items-start">
+          <div>
+            <span class="badge bg-secondary mb-2" id="levelBadge">1-daraja</span>
+            <h5 id="bugTitle" class="mb-1"></h5>
+            <p id="bugDesc" class="text-muted small mb-0"></p>
+          </div>
+          <div class="d-flex flex-column gap-2 ms-3">
+            <button class="btn btn-sm hint-btn" onclick="showHint()" id="hintBtn"><i class="bi bi-lightbulb me-1"></i>Maslahat (3)</button>
+            <span class="text-muted small text-center" id="attemptInfo">3 ta urinish</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Code panel -->
+      <div class="gc-card p-3 rounded-4 mb-4">
+        <div class="d-flex justify-content-between align-items-center mb-3 px-2">
+          <span class="badge bg-secondary">Python</span>
+          <small class="text-muted">Xato qatorni bosing 👇</small>
+        </div>
+        <div id="codePanel"></div>
+      </div>
+
+      <!-- Hint -->
+      <div class="gc-card p-3 rounded-4 mb-4" id="hintCard" style="display:none;border:1px solid rgba(255,193,7,.3)">
+        <i class="bi bi-lightbulb text-warning me-2"></i><span id="hintText" class="small"></span>
+      </div>
+
+      <!-- Result -->
+      <div class="gc-card p-4 rounded-4" id="resultCard" style="display:none">
+        <div class="d-flex align-items-start gap-3 mb-3">
+          <span id="resIcon" class="fs-2"></span>
+          <div class="flex-grow-1">
+            <h5 id="resTitle" class="mb-1"></h5>
+            <p id="resDesc" class="text-muted small mb-2"></p>
+            <div class="p-3 rounded-3" style="background:#1e1e2e;font-family:'Fira Code',monospace;font-size:.85rem">
+              <div class="text-danger mb-1"><i class="bi bi-x-circle me-1"></i>Xato: <span id="bugLine"></span></div>
+              <div class="text-success"><i class="bi bi-check-circle me-1"></i>To'g'risi: <span id="fixedLine"></span></div>
+            </div>
+          </div>
+        </div>
+        <button class="btn btn-warning fw-bold" id="nextLvlBtn" onclick="nextLevel()">Keyingi <i class="bi bi-arrow-right ms-1"></i></button>
+      </div>
+
+      <!-- Final -->
+      <div class="gc-card p-5 rounded-4 text-center" id="finalCard" style="display:none">
+        <div class="display-3 mb-3" id="finalEmoji"></div>
+        <h4 id="finalTitle"></h4>
+        <p class="text-muted" id="finalDesc"></p>
+        <div class="badge bg-warning text-dark fs-5 mb-3" id="finalXP"></div>
+        <div id="newRecordBadge" style="display:none" class="alert alert-warning py-2 mb-3 new-record-anim">🎉 Yangi shaxsiy rekord!</div><br>
+        <button class="btn btn-warning btn-lg fw-bold px-5" onclick="restartGame()"><i class="bi bi-arrow-repeat me-2"></i>Qayta o'ynash</button>
+      </div>
+    </div>
+
+    <!-- ── Leaderboard ── -->
+    <div class="col-lg-4">
+      <div class="gc-card p-4 rounded-4 sticky-top" style="top:80px">
+        <h6 class="fw-bold mb-1"><i class="bi bi-trophy-fill text-warning me-2"></i>Reyting</h6>
+        <small class="text-muted d-block mb-3">Eng ko'p bug topganlar</small>
+        <div class="mb-3 p-3 rounded-3" style="background:rgba(255,193,7,.07);border:1px solid rgba(255,193,7,.2)">
+          <div class="d-flex justify-content-between"><span class="small text-muted">Shaxsiy rekord:</span><span class="fw-bold text-warning" id="personalBest">{{ personal_best.score|default:0 }} ball</span></div>
+        </div>
+        <div id="leaderboardList">
+          {% if leaderboard %}
+            {% for entry in leaderboard %}
+            <div class="lb-row">
+              <span class="fw-bold" style="min-width:24px">{% if forloop.counter == 1 %}🥇{% elif forloop.counter == 2 %}🥈{% elif forloop.counter == 3 %}🥉{% else %}{{ forloop.counter }}{% endif %}</span>
+              <div class="flex-grow-1"><div class="small fw-semibold">{{ entry.user__username }}</div><div class="text-muted" style="font-size:.72rem">{{ entry.user__level }}</div></div>
+              <span class="badge bg-warning text-dark">{{ entry.best }}</span>
+            </div>
+            {% endfor %}
+          {% else %}
+            <div class="text-center text-muted py-4"><i class="bi bi-trophy display-6 d-block mb-2 opacity-25"></i><small>Birinchi bo'ling!</small></div>
+          {% endif %}
+        </div>
+        <div class="mt-4 p-3 rounded-3" style="background:rgba(239,68,68,.07);border:1px solid rgba(239,68,68,.2)">
+          <small class="text-danger fw-semibold"><i class="bi bi-info-circle me-1"></i>Ball tizimi:</small>
+          <ul class="text-muted mt-2 mb-0 ps-3" style="font-size:.78rem">
+            <li>1-urinishda topish → ⭐⭐⭐ (8 ball)</li>
+            <li>2-urinishda → ⭐⭐ (5 ball)</li>
+            <li>3-urinishda → ⭐ (3 ball)</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% block extra_js %}
+<script>
+const GAME_ID='bugfinder', CSRF_TOKEN='{{ csrf_token }}';
+const LEVELS=[
+  {title:"Salom dunyoni chiqar",desc:"Bu kodda bitta yozuv xatosi bor. Qaysi qator noto'g'ri?",
+   lines:["def salom():",'    pritn("Salom, Dunyo!")',"salom()"],bugIndex:1,
+   bugLine:'    pritn("Salom, Dunyo!")',fixedLine:'    print("Salom, Dunyo!")',
+   explanation:"'pritn' — bu print funktsiyasining noto'g'ri yozilishi!",hint:"Funksiya nomini diqqat bilan o'qing..."},
+  {title:"1 dan 5 gacha chiqar",desc:"Tsikl 1 dan 5 gacha chiqarishi kerak.",
+   lines:["for i in range(1, 5):","    print(i)"],bugIndex:0,
+   bugLine:"for i in range(1, 5):",fixedLine:"for i in range(1, 6):",
+   explanation:"range(1,5) → 1,2,3,4 (5 kirmaydi). 5 ham chiqishi uchun range(1,6) kerak!",hint:"range(start, stop) — stop qiymati chiqmaydi!"},
+  {title:"Ikki sonni qo'sh",desc:"Funksiya ikki sonni qo'shib qaytarishi kerak.",
+   lines:["def qoshish(a, b):","    return a - b","","print(qoshish(3, 4))"],bugIndex:1,
+   bugLine:"    return a - b",fixedLine:"    return a + b",
+   explanation:"Aytilgan QO'SHISH, lekin kod AYIRMOQDA. '+' o'rniga '-' yozilgan!",hint:"Funksiya nomi bilan amal operatori mos kelmoqmi?"},
+  {title:"Son juft yoki toq?",desc:"Juft sonni tekshirish kodida xato bor.",
+   lines:["n = 8","if n % 2 = 0:",'    print("Juft")',"else:",'    print("Toq")'],bugIndex:1,
+   bugLine:"if n % 2 = 0:",fixedLine:"if n % 2 == 0:",
+   explanation:"Tenglikni tekshirish uchun '==' kerak. Bir '=' — bu o'zlashtirishdir!",hint:"Python'da tenglikni tekshirish uchun necha ta '=' belgisi?"},
+  {title:"Ro'yxatdan elementni olish",desc:"Ro'yxatning 1-elementini (indeks 0) chiqarish kerak.",
+   lines:["mevalar = ['olma', 'banan', 'olcha']","print(mevalar[1])"],bugIndex:1,
+   bugLine:"print(mevalar[1])",fixedLine:"print(mevalar[0])",
+   explanation:"Python'da indekslash 0 dan boshlanadi! 1-element uchun [0] ishlatiladi.",hint:"Birinchi element qaysi indeksda turadi?"},
+  {title:"Faktorial hisoblash",desc:"n! hisoblaydigan funksiyada xato bor.",
+   lines:["def faktorial(n):","    if n == 0:","        return 1","    return n + faktorial(n - 1)","","print(faktorial(5))"],bugIndex:3,
+   bugLine:"    return n + faktorial(n - 1)",fixedLine:"    return n * faktorial(n - 1)",
+   explanation:"Faktorial ko'paytirish amalida! 5!=5×4×3×2×1=120. '+' emas, '*' kerak!",hint:"Faktorial qaysi matematik amal bilan hisoblanadi?"},
+];
+
+let current=0,score=0,attempts=3,hintsLeft=3,gameStartTime=Date.now();
+
+function loadLevel(){
+  const lvl=LEVELS[current];
+  attempts=3;hintsLeft=3;
+  document.getElementById('resultCard').style.display='none';
+  document.getElementById('finalCard').style.display='none';
+  document.getElementById('hintCard').style.display='none';
+  document.getElementById('levelBadge').textContent=`${current+1}-daraja`;
+  document.getElementById('bugTitle').textContent=lvl.title;
+  document.getElementById('bugDesc').textContent=lvl.desc;
+  document.getElementById('attemptInfo').textContent=`${attempts} ta urinish`;
+  document.getElementById('hintBtn').textContent=`💡 Maslahat (${hintsLeft})`;
+  document.getElementById('hintBtn').disabled=false;
+  for(let i=1;i<=3;i++) document.getElementById('s'+i).className='star';
+
+  const panel=document.getElementById('codePanel'); panel.innerHTML='';
+  lvl.lines.forEach((line,i)=>{
+    if(line===''){panel.appendChild(Object.assign(document.createElement('div'),{style:'height:8px'}));return;}
+    const el=document.createElement('div');
+    el.className='code-line'; el.dataset.index=i;
+    el.innerHTML=`<span class="line-num">${i+1}</span><span class="line-text">${syntaxHL(line)}</span>`;
+    el.addEventListener('click',()=>checkGuess(i,el));
+    panel.appendChild(el);
+  });
+  updateScore();
+}
+
+function syntaxHL(code){
+  return code
+    .replace(/\b(def|return|if|else|for|in|while|break|continue|import|class|True|False|None)\b/g,'<span class="kw">$1</span>')
+    .replace(/\b(print|range|len|int|str|input)\b/g,'<span class="fn">$1</span>')
+    .replace(/"([^"]*)"/g,'<span class="st">"$1"</span>')
+    .replace(/'([^']*)'/g,"<span class=\"st\">'$1'</span>")
+    .replace(/\b(\d+)\b/g,'<span class="nm">$1</span>');
+}
+
+function checkGuess(idx,el){
+  const lvl=LEVELS[current];
+  if(idx===lvl.bugIndex){
+    el.classList.add('correct'); score++;
+    const stars=attempts===3?'⭐⭐⭐':attempts===2?'⭐⭐':'⭐';
+    showResult(true,stars);
+  } else {
+    el.classList.add('wrong'); attempts--;
+    document.getElementById('attemptInfo').textContent=`${attempts} ta urinish`;
+    setTimeout(()=>el.classList.remove('wrong'),600);
+    if(attempts===2) document.getElementById('s3').className='star dim';
+    if(attempts===1) document.getElementById('s2').className='star dim';
+    if(attempts<=0) showResult(false);
+  }
+}
+
+function showResult(won,stars){
+  const lvl=LEVELS[current];
+  document.getElementById('resultCard').style.display='block';
+  document.getElementById('resIcon').textContent=won?'✅':'❌';
+  document.getElementById('resTitle').textContent=won?`Topildi! ${stars||''}`:'Bug topa olmadingiz...';
+  document.getElementById('resDesc').textContent=lvl.explanation;
+  document.getElementById('bugLine').textContent=lvl.bugLine;
+  document.getElementById('fixedLine').textContent=lvl.fixedLine;
+  const nextBtn=document.getElementById('nextLvlBtn');
+  if(current>=LEVELS.length-1){nextBtn.textContent='🏁 Yakunlash';nextBtn.onclick=showFinal;}
+  else nextBtn.onclick=nextLevel;
+  updateScore();
+}
+
+function showHint(){
+  if(hintsLeft<=0) return;
+  hintsLeft--;
+  document.getElementById('hintCard').style.display='block';
+  document.getElementById('hintText').textContent=LEVELS[current].hint;
+  document.getElementById('hintBtn').textContent=`💡 Maslahat (${hintsLeft})`;
+  if(hintsLeft===0) document.getElementById('hintBtn').disabled=true;
+  if(attempts>1){
+    attempts--;
+    document.getElementById('attemptInfo').textContent=`${attempts} ta urinish`;
+    if(attempts===2) document.getElementById('s3').className='star dim';
+    if(attempts===1) document.getElementById('s2').className='star dim';
+  }
+}
+
+function nextLevel(){
+  if(current<LEVELS.length-1){current++;loadLevel();document.getElementById('resultCard').style.display='none';}
+}
+
+async function showFinal(){
+  const timeSec=(Date.now()-gameStartTime)/1000;
+  const pct=Math.round(score/LEVELS.length*100);
+  const xp=pct===100?40:pct>=66?28:pct>=33?15:5;
+
+  document.getElementById('resultCard').style.display='none';
+  document.getElementById('finalCard').style.display='block';
+  document.getElementById('finalEmoji').textContent=pct===100?'🏆':pct>=66?'🎉':'📚';
+  document.getElementById('finalTitle').textContent=pct===100?'Mukammal!':pct>=66?'Ajoyib natija!':'Davom eting!';
+  document.getElementById('finalDesc').textContent=`${score}/${LEVELS.length} bug topildi`;
+  document.getElementById('finalXP').textContent=`+${xp} XP`;
+
+  try{
+    const res=await fetch('/games/api/save-score/',{
+      method:'POST',
+      headers:{'Content-Type':'application/json','X-CSRFToken':CSRF_TOKEN},
+      body:JSON.stringify({game_id:GAME_ID,score,max_score:LEVELS.length,time_sec:timeSec})
+    });
+    const data=await res.json();
+    if(data.is_new_record) document.getElementById('newRecordBadge').style.display='block';
+    if(data.leaderboard) updateLeaderboard(data.leaderboard);
+    const curBest=parseInt(document.getElementById('personalBest').textContent)||0;
+    document.getElementById('personalBest').textContent=Math.max(score,curBest)+' ball';
+  }catch(e){console.error(e);}
+}
+
+function updateLeaderboard(lb){
+  const medals=['🥇','🥈','🥉'];
+  const html=lb.map((e,i)=>`<div class="lb-row"><span class="fw-bold" style="min-width:24px">${medals[i]||i+1}</span><div class="flex-grow-1"><div class="small fw-semibold">${e.user__username}</div><div class="text-muted" style="font-size:.72rem">${e.user__level}</div></div><span class="badge bg-warning text-dark">${e.best}</span></div>`).join('');
+  document.getElementById('leaderboardList').innerHTML=html||'<div class="text-center text-muted py-3"><small>Birinchi bo\'ling!</small></div>';
+}
+
+function restartGame(){current=0;score=0;gameStartTime=Date.now();loadLevel();}
+function updateScore(){document.getElementById('scoreDisplay').textContent=`${score} / ${LEVELS.length}`;}
+
+loadLevel();
+</script>
+{% endblock %}
+{% endblock %}

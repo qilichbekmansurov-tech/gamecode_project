@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block title %}{{ game.title }} — GameCode{% endblock %}
+{% block content %}
+<div class="container py-4" style="max-width:800px">
+  <div class="gc-card p-4 rounded-4">
+    <h3 class="mb-2">{{ game.title }}</h3>
+    <p class="text-muted mb-4">{{ game.description }}</p>
+    {% if game.game_type == 'typing' %}
+    <div id="typingGame">
+      <div class="p-3 rounded-3 mb-3" style="background:#1e1e1e;font-family:'Fira Code',monospace">
+        <div id="targetText" class="fs-5">{{ game.content.text }}</div>
+      </div>
+      <textarea id="typingInput" class="form-control bg-dark text-light border-secondary mb-3"
+        style="font-family:'Fira Code',monospace;font-size:1rem" rows="3"
+        placeholder="Bu yerda yozishni boshlang..."></textarea>
+      <div class="d-flex justify-content-between align-items-center">
+        <span>Aniqlik: <span id="accuracy" class="text-warning fw-bold">100%</span></span>
+        <span>Vaqt: <span id="typingTimer" class="text-warning fw-bold">{{ game.time_limit }}</span>s</span>
+      </div>
+    </div>
+    {% elif game.game_type == 'debug' %}
+    <div class="mb-3">
+      <h6 class="text-danger mb-2"><i class="bi bi-bug me-1"></i>Xatoni toping:</h6>
+      <pre class="p-3 rounded-3" style="background:#1e1e1e;font-family:'Fira Code',monospace">{{ game.content.buggy_code }}</pre>
+    </div>
+    <div class="mb-3">
+      <label class="form-label">To'g'rilangan kodni yozing:</label>
+      <textarea id="debugInput" class="form-control bg-dark text-light border-secondary"
+        style="font-family:'Fira Code',monospace" rows="5">{{ game.content.buggy_code }}</textarea>
+    </div>
+    <button class="btn btn-warning" onclick="checkDebug()">Tekshirish</button>
+    <div id="debugResult" class="mt-3"></div>
+    {% else %}
+    <p class="text-warning">Bulmaca o'yini — to'liq versiyada drag and drop mavjud.</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+{% if game.game_type == 'typing' %}
+let timer = {{ game.time_limit }};
+let started = false;
+const target = document.getElementById("targetText").textContent;
+const input = document.getElementById("typingInput");
+const timerEl = document.getElementById("typingTimer");
+let interval;
+
+input.addEventListener("input", function() {
+  if (!started) { started = true; interval = setInterval(tick, 1000); }
+  const typed = this.value;
+  let correct = 0;
+  for (let i = 0; i < typed.length; i++) {
+    if (typed[i] === target[i]) correct++;
+  }
+  const acc = typed.length > 0 ? Math.round((correct/typed.length)*100) : 100;
+  document.getElementById("accuracy").textContent = acc + "%";
+  if (typed === target) { clearInterval(interval); alert("🎉 Bajarildi! Ajoyib!"); }
+});
+
+function tick() {
+  timer--;
+  timerEl.textContent = timer;
+  if (timer <= 0) { clearInterval(interval); alert("Vaqt tugadi!"); }
+}
+{% endif %}
+
+{% if game.game_type == 'debug' %}
+function checkDebug() {
+  const fixed = "{{ game.content.fixed_code|escapejs }}";
+  const input = document.getElementById("debugInput").value.trim();
+  const el = document.getElementById("debugResult");
+  if (input.replace(/\s/g,"") === fixed.replace(/\s/g,"")) {
+    el.innerHTML = '<div class="alert alert-success">🎉 To\'g\'ri! Xato tuzatildi! +{{ game.xp_reward }} XP</div>';
+  } else {
+    el.innerHTML = '<div class="alert alert-warning">To\'liq to\'g\'ri emas. Maslahat: {{ game.content.hint }}</div>';
+  }
+}
+{% endif %}
+</script>
+{% endblock %}

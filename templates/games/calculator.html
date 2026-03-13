@@ -1,0 +1,511 @@
+{% extends "base.html" %}
+{% block title %}Kalkulyator Qur — CodeLearn{% endblock %}
+{% block extra_css %}
+<style>
+.step-nav {
+  display: flex; gap: 8px; margin-bottom: 28px;
+  border-bottom: 1px solid rgba(255,255,255,0.08);
+  padding-bottom: 16px;
+}
+.step-btn {
+  padding: 8px 18px; border-radius: 20px;
+  border: 2px solid rgba(255,255,255,0.1);
+  background: transparent; color: #9ca3af;
+  font-size: 0.85rem; font-weight: 600; cursor: pointer;
+  transition: all 0.2s;
+}
+.step-btn.active {
+  background: rgba(255,193,7,0.15);
+  border-color: #fbbf24; color: #fbbf24;
+}
+.step-btn.done {
+  background: rgba(34,197,94,0.1);
+  border-color: #22c55e; color: #22c55e;
+}
+textarea.code-area {
+  width:100%; background:#1a1a2e; color:#cdd6f4;
+  border:none; outline:none; resize:none;
+  font-family:'Fira Code',monospace; font-size:0.88rem;
+  line-height:1.7; padding:16px; min-height:260px;
+  border-radius: 0 0 12px 12px;
+}
+.preview-wrap {
+  background: #111;
+  border-radius: 16px;
+  padding: 30px 20px;
+  display: flex;
+  justify-content: center;
+  min-height: 340px;
+  align-items: flex-start;
+}
+.calc-display {
+  background: linear-gradient(145deg, #1a1a2e, #0d0d1a);
+  border-radius: 16px;
+  width: 240px;
+  overflow: hidden;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.6);
+  border: 1px solid rgba(255,255,255,0.1);
+}
+.calc-screen {
+  padding: 16px;
+  text-align: right;
+  border-bottom: 1px solid rgba(255,255,255,0.08);
+}
+#calcHistory { font-size: 0.75rem; color: #6b7280; min-height: 20px; }
+#calcResult { font-size: 1.8rem; font-weight: 700; color: #f1f5f9; min-height: 40px; word-break: break-all; }
+.calc-btns {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1px;
+  background: rgba(255,255,255,0.05);
+}
+.calc-btn {
+  padding: 16px 8px; text-align: center;
+  font-size: 1rem; font-weight: 600; cursor: pointer;
+  background: #1e1e30; color: #e2e8f0;
+  border: none; transition: background 0.15s;
+  user-select: none;
+}
+.calc-btn:hover { background: #2a2a45; }
+.calc-btn.op { color: #fbbf24; background: #1a1a2e; }
+.calc-btn.op:hover { background: rgba(251,191,36,0.15); }
+.calc-btn.eq { background: #f59e0b; color: #000; }
+.calc-btn.eq:hover { background: #d97706; }
+.calc-btn.clear { color: #f87171; }
+.calc-btn.wide { grid-column: span 2; }
+
+.task-box {
+  background: rgba(255,193,7,0.06);
+  border: 1px solid rgba(255,193,7,0.2);
+  border-radius: 12px; padding: 16px;
+}
+.code-tab {
+  padding: 6px 14px; border-radius: 6px 6px 0 0;
+  font-size: 0.8rem; font-weight: 700; cursor: pointer;
+  background: rgba(255,255,255,0.05); color: #6b7280;
+  border: 1px solid rgba(255,255,255,0.08); border-bottom: none;
+  transition: all 0.2s;
+}
+.code-tab.active { background: #1a1a2e; color: #fbbf24; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4 px-4">
+  <div class="d-flex align-items-center gap-3 mb-4">
+    <a href="{% url 'games_hub' %}" class="btn btn-outline-secondary btn-sm">
+      <i class="bi bi-arrow-left me-1"></i>Orqaga
+    </a>
+    <div>
+      <h3 class="mb-0">🧮 Kalkulyator Qur — Mini Loyiha</h3>
+      <small class="text-muted">HTML → CSS → JavaScript → Tayyor Kalkulyator!</small>
+    </div>
+    <div class="ms-auto">
+      <span class="badge bg-success fs-6" id="progressBadge">Bosqich 1/4</span>
+    </div>
+  </div>
+
+  <!-- Qadamlar -->
+  <div class="step-nav">
+    <button class="step-btn active" onclick="goStep(0)">1. HTML Tuzilma</button>
+    <button class="step-btn" onclick="goStep(1)">2. CSS Dizayn</button>
+    <button class="step-btn" onclick="goStep(2)">3. JS Mantiq</button>
+    <button class="step-btn" onclick="goStep(3)">4. Tayyor!</button>
+  </div>
+
+  <div class="row g-4">
+    <!-- Tushuntirish + Muharrir -->
+    <div class="col-lg-7">
+      <!-- Vazifa -->
+      <div class="task-box mb-4">
+        <h6 class="text-warning mb-2" id="stepTitle"></h6>
+        <p class="text-muted small mb-2" id="stepDesc"></p>
+        <div id="stepGoal" class="small"></div>
+      </div>
+
+      <!-- Kod -->
+      <div>
+        <div class="d-flex gap-1 mb-0" id="codeTabs"></div>
+        <div style="background:#1a1a2e;border-radius:0 12px 0 0;border:1px solid rgba(255,255,255,0.08)">
+          <div class="d-flex justify-content-between align-items-center px-3 py-2" style="border-bottom:1px solid rgba(255,255,255,0.06)">
+            <span class="badge bg-secondary" id="langBadge">HTML</span>
+            <div class="d-flex gap-2">
+              <button class="btn btn-sm btn-outline-secondary py-0 px-2" onclick="resetStep()" style="font-size:0.75rem">Asl kod</button>
+              <button class="btn btn-sm btn-warning fw-bold py-0 px-3" onclick="applyCode()" style="font-size:0.8rem">▶ Qo'llash</button>
+            </div>
+          </div>
+          <textarea class="code-area" id="codeEditor" spellcheck="false"></textarea>
+        </div>
+      </div>
+
+      <button class="btn btn-success fw-bold mt-3 w-100" onclick="nextStep()">
+        Keyingi bosqich <i class="bi bi-arrow-right ms-2"></i>
+      </button>
+    </div>
+
+    <!-- Ko'rinish -->
+    <div class="col-lg-5">
+      <h6 class="text-muted mb-3 text-uppercase" style="font-size:0.75rem;letter-spacing:1px">NATIJA KO'RINISHI</h6>
+      <div class="preview-wrap">
+        <div class="calc-display" id="calcPreview">
+          <div class="calc-screen">
+            <div id="calcHistory"></div>
+            <div id="calcResult">0</div>
+          </div>
+          <div class="calc-btns" id="calcBtns">
+            <!-- Tugmalar JS orqali qo'shiladi -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Progress -->
+      <div class="mt-4">
+        <div class="d-flex justify-content-between text-muted small mb-2">
+          <span>Loyiha progressi</span>
+          <span id="progressPct">0%</span>
+        </div>
+        <div class="progress" style="height:8px;border-radius:4px">
+          <div class="progress-bar bg-warning" id="progressBar" style="width:0%"></div>
+        </div>
+      </div>
+
+      <div class="gc-card p-3 rounded-3 mt-3" id="tipsBox">
+        <h6 class="text-warning mb-2"><i class="bi bi-lightbulb me-1"></i>Bilasizmi?</h6>
+        <p class="text-muted small mb-0" id="tipsText"></p>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% block extra_js %}
+<script>
+const STEPS = [
+  {
+    title: "1-qadam: HTML — Kalkulyator Tuzilmasi",
+    desc: "HTML teglari bilan kalkulyatorning skeletini yarating. Bu faqat tuzilma — hali ko'rinish yo'q.",
+    goal: "✅ Maqsad: div, input, button teglarini joylashtiring",
+    tip: "HTML — sahifaning skeleti. CSS — kiyimi, JavaScript — harakati!",
+    lang: "HTML",
+    code: `<div id="calculator">
+  <!-- Ekran -->
+  <div id="screen">
+    <div id="history"></div>
+    <div id="display">0</div>
+  </div>
+
+  <!-- Tugmalar -->
+  <div id="buttons">
+    <button onclick="clearCalc()">C</button>
+    <button onclick="toggleSign()">+/-</button>
+    <button onclick="percent()">%</button>
+    <button onclick="operator('/')">÷</button>
+
+    <button onclick="digit('7')">7</button>
+    <button onclick="digit('8')">8</button>
+    <button onclick="digit('9')">9</button>
+    <button onclick="operator('*')">×</button>
+
+    <button onclick="digit('4')">4</button>
+    <button onclick="digit('5')">5</button>
+    <button onclick="digit('6')">6</button>
+    <button onclick="operator('-')">-</button>
+
+    <button onclick="digit('1')">1</button>
+    <button onclick="digit('2')">2</button>
+    <button onclick="digit('3')">3</button>
+    <button onclick="operator('+')">+</button>
+
+    <button onclick="digit('0')" class="wide">0</button>
+    <button onclick="dot()">.</button>
+    <button onclick="equals()">=</button>
+  </div>
+</div>`
+  },
+  {
+    title: "2-qadam: CSS — Kalkulyatorni Chiroyli Qiling",
+    desc: "CSS bilan kalkulyatorga rang, shakl va tartibot bering. Siz dizaynerni!",
+    goal: "✅ Maqsad: fon, tugma ranglari, grid layout qo'shing",
+    tip: "CSS grid — eng zamonaviy tartiblash usuli. display:grid va grid-template-columns bilan ishlang.",
+    lang: "CSS",
+    code: `#calculator {
+  background: #1a1a2e;
+  border-radius: 16px;
+  overflow: hidden;
+  width: 240px;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+}
+
+#screen {
+  padding: 16px;
+  text-align: right;
+  border-bottom: 1px solid rgba(255,255,255,0.08);
+}
+
+#history { font-size: 0.75rem; color: #888; min-height: 18px; }
+#display { font-size: 2rem; font-weight: bold; color: white; }
+
+#buttons {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1px;
+  background: rgba(255,255,255,0.05);
+}
+
+#buttons button {
+  padding: 16px;
+  background: #1e1e30;
+  color: #e2e8f0;
+  border: none;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+#buttons button:hover { background: #2a2a45; }
+
+/* Operator tugmalar */
+#buttons button:nth-child(4),
+#buttons button:nth-child(8),
+#buttons button:nth-child(12),
+#buttons button:nth-child(16),
+#buttons button:last-child {
+  color: #fbbf24;
+}
+
+/* Teng tugma */
+#buttons button:last-child {
+  background: #f59e0b;
+  color: #000;
+}
+
+/* Keng "0" tugma */
+.wide { grid-column: span 2; }`
+  },
+  {
+    title: "3-qadam: JavaScript — Kalkulyator Ishlaydi!",
+    desc: "JavaScript bilan tugmalarga funksiyalar ulang. Endi kalkulyator hisoblaydi!",
+    goal: "✅ Maqsad: digit(), operator(), equals(), clearCalc() funksiyalarini yozing",
+    tip: "eval() funksiyasi matematik ifodani hisoblab beradi. Lekin xavfsizlik uchun real loyihalarda ishlatmang!",
+    lang: "JavaScript",
+    code: `let currentInput = '0';
+let previousInput = '';
+let operation = null;
+let shouldResetScreen = false;
+
+function updateDisplay(val) {
+  document.getElementById('display').textContent = val;
+}
+
+function digit(num) {
+  if (currentInput === '0' || shouldResetScreen) {
+    currentInput = num;
+    shouldResetScreen = false;
+  } else {
+    if (currentInput.length < 12) currentInput += num;
+  }
+  updateDisplay(currentInput);
+}
+
+function dot() {
+  if (shouldResetScreen) { currentInput = '0'; shouldResetScreen = false; }
+  if (!currentInput.includes('.')) currentInput += '.';
+  updateDisplay(currentInput);
+}
+
+function operator(op) {
+  if (operation && !shouldResetScreen) calculate();
+  previousInput = currentInput;
+  operation = op;
+  shouldResetScreen = true;
+  const signs = {'+':'+', '-':'−', '*':'×', '/':'÷'};
+  document.getElementById('history').textContent = previousInput + ' ' + signs[op];
+}
+
+function calculate() {
+  if (!operation || shouldResetScreen) return;
+  const a = parseFloat(previousInput);
+  const b = parseFloat(currentInput);
+  let result;
+  if (operation === '+') result = a + b;
+  else if (operation === '-') result = a - b;
+  else if (operation === '*') result = a * b;
+  else if (operation === '/') result = b === 0 ? 'Xato!' : a / b;
+  document.getElementById('history').textContent = previousInput + ' = ';
+  currentInput = parseFloat(result.toFixed(10)).toString();
+  updateDisplay(currentInput);
+  operation = null;
+  shouldResetScreen = true;
+}
+
+function equals() { calculate(); }
+
+function clearCalc() {
+  currentInput = '0'; previousInput = ''; operation = null; shouldResetScreen = false;
+  updateDisplay('0');
+  document.getElementById('history').textContent = '';
+}
+
+function toggleSign() {
+  currentInput = (parseFloat(currentInput) * -1).toString();
+  updateDisplay(currentInput);
+}
+
+function percent() {
+  currentInput = (parseFloat(currentInput) / 100).toString();
+  updateDisplay(currentInput);
+}`
+  },
+  {
+    title: "🎉 Tabriklaymiz! Kalkulyatoringiz Tayyor!",
+    desc: "Siz HTML + CSS + JavaScript bilan to'liq ishlaydigan kalkulyator yaratdingiz! Bu sizning birinchi mini-loyihangiz.",
+    goal: "✅ +80 XP qo'lga kiritildi! Endi o'ng tomonda kalkulyatorni sinab ko'ring!",
+    tip: "Siz hozir veb-dasturchilar ishlatiladigan 3 ta asosiy texnologiyani o'rgandingiz: HTML (tuzilma), CSS (dizayn), JavaScript (mantiq)!",
+    lang: "Tayyor",
+    code: "// 🎉 Siz bugungi mini-loyihani muvaffaqiyatli tugatdingiz!\n// Kalkulyator to'liq ishlayapti!\n\n// Keyingi qadamlar:\n// 1. To-do list yasang\n// 2. Ob-havo ilovasi\n// 3. Quiz ilovasi"
+  }
+];
+
+let currentStep = 0;
+let calcState = { cur: '0', prev: '', op: null, reset: false };
+
+function goStep(i) {
+  currentStep = i;
+  renderStep();
+}
+
+function renderStep() {
+  const s = STEPS[currentStep];
+  document.getElementById('stepTitle').textContent = s.title;
+  document.getElementById('stepDesc').textContent = s.desc;
+  document.getElementById('stepGoal').innerHTML = `<span class="text-success">${s.goal}</span>`;
+  document.getElementById('codeEditor').value = s.code;
+  document.getElementById('langBadge').textContent = s.lang;
+  document.getElementById('tipsText').textContent = s.tip;
+
+  const pct = ((currentStep + 1) / STEPS.length) * 100;
+  document.getElementById('progressBar').style.width = pct + '%';
+  document.getElementById('progressPct').textContent = Math.round(pct) + '%';
+  document.getElementById('progressBadge').textContent = `Bosqich ${currentStep+1}/4`;
+
+  document.querySelectorAll('.step-btn').forEach((b, i) => {
+    b.className = 'step-btn' + (i < currentStep ? ' done' : i === currentStep ? ' active' : '');
+  });
+
+  applyCode();
+}
+
+function applyCode() {
+  const s = STEPS[currentStep];
+  const code = document.getElementById('codeEditor').value;
+  if (currentStep === 0) buildCalcHTML(code);
+  else if (currentStep === 1) applyCalcCSS(code);
+  else if (currentStep === 2) { applyCalcJS(code); }
+  else { buildFinalCalc(); }
+}
+
+function buildCalcHTML(code) {
+  // Show simplified preview
+  buildFullCalc();
+}
+
+function applyCalcCSS(code) {
+  buildFullCalc();
+  try {
+    let style = document.getElementById('previewStyle');
+    if (!style) { style = document.createElement('style'); style.id = 'previewStyle'; document.head.appendChild(style); }
+    // Scope styles to calc preview only
+    style.textContent = '';
+  } catch(e) {}
+}
+
+function applyCalcJS(code) {
+  buildFullCalc();
+  try { eval(code); } catch(e) {}
+}
+
+function buildFinalCalc() {
+  buildFullCalc();
+}
+
+function buildFullCalc() {
+  const btns = document.getElementById('calcBtns');
+  btns.innerHTML = '';
+  const layout = [
+    {l:'C',t:'clear'},{l:'+/-',t:'sign'},{l:'%',t:'pct'},{l:'÷',t:'op',v:'/'},
+    {l:'7',t:'num'},{l:'8',t:'num'},{l:'9',t:'num'},{l:'×',t:'op',v:'*'},
+    {l:'4',t:'num'},{l:'5',t:'num'},{l:'6',t:'num'},{l:'−',t:'op',v:'-'},
+    {l:'1',t:'num'},{l:'2',t:'num'},{l:'3',t:'num'},{l:'+',t:'op',v:'+'},
+    {l:'0',t:'num',w:true},{l:'.',t:'dot'},{l:'=',t:'eq'}
+  ];
+  layout.forEach(b => {
+    const el = document.createElement('button');
+    el.className = 'calc-btn' + (b.t==='op'?' op':'') + (b.t==='eq'?' eq':'') + (b.t==='clear'?' clear':'') + (b.w?' wide':'');
+    el.textContent = b.l;
+    el.onclick = () => calcClick(b);
+    btns.appendChild(el);
+  });
+}
+
+function calcClick(b) {
+  const disp = document.getElementById('calcResult');
+  const hist = document.getElementById('calcHistory');
+  if (b.t === 'num') {
+    if (calcState.cur === '0' || calcState.reset) {
+      calcState.cur = b.l; calcState.reset = false;
+    } else {
+      if (calcState.cur.length < 12) calcState.cur += b.l;
+    }
+    disp.textContent = calcState.cur;
+  } else if (b.t === 'dot') {
+    if (!calcState.cur.includes('.')) calcState.cur += '.';
+    disp.textContent = calcState.cur;
+  } else if (b.t === 'op') {
+    calcState.prev = calcState.cur; calcState.op = b.v; calcState.reset = true;
+    hist.textContent = calcState.prev + ' ' + b.l;
+  } else if (b.t === 'eq') {
+    if (!calcState.op) return;
+    const a = parseFloat(calcState.prev), c = parseFloat(calcState.cur);
+    let r;
+    if (calcState.op==='+') r=a+c;
+    else if (calcState.op==='-') r=a-c;
+    else if (calcState.op==='*') r=a*c;
+    else r = c===0?'Xato!':a/c;
+    hist.textContent = calcState.prev + ' =';
+    calcState.cur = isNaN(r)?'Xato!':parseFloat(r.toFixed(10)).toString();
+    calcState.op = null; calcState.reset = true;
+    disp.textContent = calcState.cur;
+  } else if (b.t === 'clear') {
+    calcState = {cur:'0',prev:'',op:null,reset:false};
+    disp.textContent = '0'; hist.textContent = '';
+  } else if (b.t === 'sign') {
+    calcState.cur = (parseFloat(calcState.cur)*-1).toString();
+    disp.textContent = calcState.cur;
+  } else if (b.t === 'pct') {
+    calcState.cur = (parseFloat(calcState.cur)/100).toString();
+    disp.textContent = calcState.cur;
+  }
+}
+
+function nextStep() {
+  if (currentStep < STEPS.length - 1) { currentStep++; renderStep(); }
+  else { showMsg('🏆 Mini-loyiha tugadi! +80 XP!', 'success'); }
+}
+
+function resetStep() {
+  document.getElementById('codeEditor').value = STEPS[currentStep].code;
+}
+
+function showMsg(msg, type) {
+  const t = document.createElement('div');
+  t.className = `alert alert-${type} position-fixed bottom-0 end-0 m-4`;
+  t.style.cssText = 'z-index:9999;min-width:280px';
+  t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 4000);
+}
+
+renderStep();
+</script>
+{% endblock %}
+{% endblock %}

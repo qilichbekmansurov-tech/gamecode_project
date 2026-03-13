@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{% block title %}GameCode{% endblock %} | GameCode</title>
+{% load static %}
+<link rel="stylesheet" href="{% static 'css/style.css' %}">
+<style>
+  .sidebar-user{display:flex;align-items:center;gap:10px;padding:12px 16px;background:rgba(255,255,255,.04);border-radius:14px;margin-bottom:8px}
+  .sidebar-user-info{flex:1;min-width:0}
+  .sidebar-user-name{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sidebar-user-role{font-size:11px;color:var(--text-secondary)}
+  .notification{position:fixed;top:24px;right:24px;z-index:999;max-width:360px}
+  .notif-item{padding:14px 18px;border-radius:14px;margin-bottom:8px;display:flex;align-items:center;gap:10px;animation:slideIn .3s ease;backdrop-filter:blur(20px);font-size:14px;font-weight:500}
+  .notif-success{background:rgba(0,230,118,.15);border:1px solid rgba(0,230,118,.3);color:#00e676}
+  .notif-error{background:rgba(255,107,107,.15);border:1px solid rgba(255,107,107,.3);color:#ff6b6b}
+  @keyframes slideIn{from{opacity:0;transform:translateX(40px)}to{opacity:1;transform:translateX(0)}}
+</style>
+</head>
+<body>
+{% if user.is_authenticated %}
+<button class="mobile-menu-btn" onclick="toggleSidebar()" aria-label="Menu">☰</button>
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-icon">🎮</div>
+    <span class="logo-text">GameCode</span>
+  </div>
+
+  {% if user.is_admin_user %}
+  <span class="nav-section">Admin Panel</span>
+  <a href="{% url 'admin_dashboard' %}" class="nav-item {% if request.resolver_match.url_name == 'admin_dashboard' %}active{% endif %}">
+    <div class="nav-icon">📊</div> Dashboard
+  </a>
+  <a href="{% url 'admin_game_list' %}" class="nav-item {% if 'game' in request.resolver_match.url_name and 'admin' in request.resolver_match.url_name %}active{% endif %}">
+    <div class="nav-icon">🎯</div> O'yinlar
+  </a>
+  <a href="{% url 'add_game' %}" class="nav-item {% if request.resolver_match.url_name == 'add_game' %}active{% endif %}">
+    <div class="nav-icon">➕</div> O'yin qo'shish
+  </a>
+  <a href="{% url 'manage_categories' %}" class="nav-item {% if request.resolver_match.url_name == 'manage_categories' %}active{% endif %}">
+    <div class="nav-icon">📂</div> Kategoriyalar
+  </a>
+  <a href="{% url 'admin_students' %}" class="nav-item {% if request.resolver_match.url_name == 'admin_students' %}active{% endif %}">
+    <div class="nav-icon">👥</div> Talabalar
+  </a>
+  {% else %}
+  <span class="nav-section">Navigatsiya</span>
+  <a href="{% url 'student_dashboard' %}" class="nav-item {% if request.resolver_match.url_name == 'student_dashboard' %}active{% endif %}">
+    <div class="nav-icon">🏠</div> Bosh sahifa
+  </a>
+  <a href="{% url 'game_list' %}" class="nav-item {% if request.resolver_match.url_name == 'game_list' %}active{% endif %}">
+    <div class="nav-icon">🎮</div> O'yinlar
+  </a>
+  <a href="{% url 'ai_chat' %}" class="nav-item {% if request.resolver_match.url_name == 'ai_chat' %}active{% endif %}">
+    <div class="nav-icon">🤖</div> AI Yordamchi
+  </a>
+  <a href="{% url 'leaderboard' %}" class="nav-item {% if request.resolver_match.url_name == 'leaderboard' %}active{% endif %}">
+    <div class="nav-icon">🏆</div> Reyting
+  </a>
+  {% endif %}
+
+  <div class="sidebar-bottom">
+    <div class="sidebar-user">
+      <div class="user-avatar">{{ user.username|first|upper }}</div>
+      <div class="sidebar-user-info">
+        <div class="sidebar-user-name">{{ user.username }}</div>
+        <div class="sidebar-user-role">{% if user.is_admin_user %}👑 Admin{% else %}🎓 Talaba · {{ user.points }} ball{% endif %}</div>
+      </div>
+    </div>
+    <a href="{% url 'logout' %}" class="nav-item" style="color:#ff6b6b">
+      <div class="nav-icon">🚪</div> Chiqish
+    </a>
+  </div>
+</aside>
+{% endif %}
+
+<main class="main-content" {% if not user.is_authenticated %}style="margin-left:0;padding:0"{% endif %}>
+  <div id="notifications" class="notification"></div>
+  {% if messages %}
+    {% for message in messages %}
+    <div class="alert alert-{% if message.tags == 'error' %}error{% elif message.tags == 'success' %}success{% else %}info{% endif %}">
+      {% if message.tags == 'success' %}✅{% elif message.tags == 'error' %}❌{% else %}ℹ️{% endif %}
+      {{ message }}
+    </div>
+    {% endfor %}
+  {% endif %}
+  {% block content %}{% endblock %}
+</main>
+
+<script>
+function toggleSidebar(){document.getElementById('sidebar').classList.toggle('open')}
+function showNotif(msg,type='success'){
+  const d=document.getElementById('notifications');
+  const el=document.createElement('div');
+  el.className=`notif-item notif-${type}`;
+  el.innerHTML=(type==='success'?'✅':'❌')+' '+msg;
+  d.appendChild(el);
+  setTimeout(()=>el.remove(),4000);
+}
+function getCsrf(){return document.cookie.match(/csrftoken=([^;]+)/)?.[1]||''}
+{% block extra_js %}{% endblock %}
+</script>
+</body>
+</html>

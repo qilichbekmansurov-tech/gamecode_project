@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}{{ classroom.name }} — GameCode{% endblock %}
+{% block content %}
+<div class="container py-4" style="max-width:900px">
+  <div class="gc-card p-4 rounded-4 mb-4">
+    <div class="d-flex justify-content-between align-items-start">
+      <div>
+        <h3 class="mb-1">{{ classroom.name }}</h3>
+        <p class="text-muted mb-0">O'qituvchi: {{ classroom.teacher.username }}
+          {% if classroom.teacher == user %}· Taklif kodi: <code class="text-warning">{{ classroom.invite_code }}</code>{% endif %}
+        </p>
+      </div>
+      {% if classroom.teacher == user %}
+      <a href="{% url 'export_results' classroom.pk %}" class="btn btn-outline-success">
+        <i class="bi bi-download me-1"></i>CSV yuklash
+      </a>
+      {% endif %}
+    </div>
+  </div>
+  <h5 class="mb-3"><i class="bi bi-trophy text-warning me-2"></i>Talabalar ({{ students.count }})</h5>
+  {% for student in students %}
+  <div class="gc-card p-3 rounded-3 mb-2 d-flex align-items-center gap-3">
+    <span class="fw-bold text-muted" style="width:30px">{{ forloop.counter }}</span>
+    <img src="{{ student.get_avatar_url }}" class="rounded-circle" width="40" height="40"
+      style="object-fit:cover" onerror="this.src='/static/images/default_avatar.png'">
+    <div class="flex-grow-1">
+      <div class="fw-semibold">{{ student.username }}</div>
+      <small class="text-muted">{{ student.total_lessons_completed }} dars · {{ student.total_challenges_solved }} topshiriq</small>
+    </div>
+    <span class="badge level-badge level-{{ student.level|lower }}">{{ student.level }}</span>
+    <span class="fw-bold text-warning">{{ student.xp }} XP</span>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

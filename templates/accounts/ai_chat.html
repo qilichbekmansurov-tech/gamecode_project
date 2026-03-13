@@ -1,0 +1,386 @@
+{% extends "base.html" %}
+{% block title %}AI Yordamchi — CodeQuest{% endblock %}
+
+{% block extra_css %}
+<style>
+/* ── Layout ── */
+.ai-page { display:flex; height:calc(100vh - var(--navbar-h) - 60px); max-width:1100px; margin:0 auto; gap:20px; padding:20px 16px 0; }
+
+/* ── Sidebar ── */
+.ai-sidebar { width:260px; flex-shrink:0; display:flex; flex-direction:column; gap:14px; }
+.ai-sidebar-card { background:var(--glass-bg); backdrop-filter:var(--glass-blur); border:1px solid var(--glass-border); border-radius:var(--radius); padding:18px; }
+.ai-mode-btn { display:flex; align-items:center; gap:10px; padding:11px 14px; border-radius:10px; background:transparent; border:1px solid transparent; color:var(--muted); cursor:pointer; transition:all .22s; width:100%; text-align:left; font-family:'Exo 2',sans-serif; font-size:.88rem; font-weight:600; margin-bottom:4px; }
+.ai-mode-btn:hover { background:rgba(0,245,212,.06); color:var(--accent1); border-color:rgba(0,245,212,.12); }
+.ai-mode-btn.active { background:rgba(0,245,212,.08); color:var(--accent1); border-color:rgba(0,245,212,.22); }
+.ai-mode-icon { font-size:1.1rem; width:24px; text-align:center; }
+.topic-chip { display:inline-flex; align-items:center; gap:4px; padding:5px 12px; border-radius:20px; border:1px solid var(--glass-border); color:var(--muted); font-size:.76rem; font-weight:600; cursor:pointer; transition:all .2s; background:rgba(0,0,0,.2); margin:3px; }
+.topic-chip:hover { background:rgba(0,245,212,.07); color:var(--accent1); border-color:rgba(0,245,212,.25); }
+
+/* ── Chat area ── */
+.chat-area { flex:1; display:flex; flex-direction:column; min-width:0; }
+.chat-header { background:var(--glass-bg); backdrop-filter:var(--glass-blur); border:1px solid var(--glass-border); border-radius:var(--radius) var(--radius) 0 0; padding:16px 20px; display:flex; align-items:center; gap:14px; flex-shrink:0; }
+.ai-avatar { width:44px; height:44px; border-radius:14px; background:linear-gradient(135deg,var(--accent2),var(--accent3)); display:flex; align-items:center; justify-content:center; font-size:1.4rem; box-shadow:0 0 20px rgba(139,92,246,.3); flex-shrink:0; }
+.ai-status { display:inline-flex; align-items:center; gap:5px; font-size:.72rem; color:var(--accent1); }
+.ai-status::before { content:''; width:7px; height:7px; border-radius:50%; background:var(--accent1); animation:statusPulse 2s infinite; }
+@keyframes statusPulse { 0%,100%{opacity:1}50%{opacity:.4} }
+
+/* ── Messages ── */
+.messages-wrap { flex:1; overflow-y:auto; padding:20px; background:rgba(0,0,0,.15); display:flex; flex-direction:column; gap:16px; scrollbar-width:thin; scrollbar-color:rgba(0,245,212,.15) transparent; }
+.messages-wrap::-webkit-scrollbar { width:4px; }
+.messages-wrap::-webkit-scrollbar-thumb { background:rgba(0,245,212,.15); border-radius:2px; }
+
+.msg-row { display:flex; gap:10px; animation:msgFadeIn .3s ease; }
+@keyframes msgFadeIn { from{opacity:0;transform:translateY(10px)} to{opacity:1;transform:translateY(0)} }
+.msg-row.user { flex-direction:row-reverse; }
+.msg-avatar { width:32px; height:32px; border-radius:10px; flex-shrink:0; display:flex; align-items:center; justify-content:center; font-size:.85rem; font-weight:700; }
+.msg-avatar.ai-av { background:linear-gradient(135deg,var(--accent2),var(--accent3)); }
+.msg-avatar.user-av { background:linear-gradient(135deg,var(--accent1),#00c9a7); color:#050816; }
+.msg-body { max-width:78%; display:flex; flex-direction:column; gap:4px; }
+.msg-row.user .msg-body { align-items:flex-end; }
+.bubble { padding:13px 17px; border-radius:18px; font-size:.9rem; line-height:1.65; word-break:break-word; }
+.bubble.ai { background:rgba(255,255,255,.055); border:1px solid var(--glass-border); border-bottom-left-radius:4px; backdrop-filter:blur(8px); }
+.bubble.user { background:linear-gradient(135deg,var(--accent2),#7c3aed); color:#fff; border-bottom-right-radius:4px; }
+.bubble code { background:rgba(0,0,0,.4); padding:1px 5px; border-radius:4px; font-family:'Fira Code',monospace; font-size:.83rem; color:var(--accent1); }
+.bubble pre { background:rgba(0,0,0,.5); border:1px solid rgba(255,255,255,.08); border-radius:8px; padding:12px 14px; font-family:'Fira Code',monospace; font-size:.82rem; color:var(--accent1); overflow-x:auto; margin:8px 0 0; line-height:1.6; }
+.msg-time { font-size:.68rem; color:var(--muted); padding:0 4px; }
+
+/* Typing indicator */
+.typing-bubble { display:flex; align-items:center; gap:5px; padding:13px 17px; background:rgba(255,255,255,.055); border:1px solid var(--glass-border); border-radius:18px; border-bottom-left-radius:4px; }
+.t-dot { width:7px; height:7px; border-radius:50%; background:var(--accent1); animation:tBounce 1.2s infinite; }
+.t-dot:nth-child(2){animation-delay:.18s}.t-dot:nth-child(3){animation-delay:.36s}
+@keyframes tBounce{0%,80%,100%{transform:scale(.7);opacity:.35}40%{transform:scale(1.2);opacity:1}}
+
+/* ── Input area ── */
+.input-area { background:var(--glass-bg); backdrop-filter:var(--glass-blur); border:1px solid var(--glass-border); border-top:none; border-radius:0 0 var(--radius) var(--radius); padding:14px 16px; flex-shrink:0; }
+.input-row { display:flex; gap:10px; align-items:flex-end; }
+.msg-input { flex:1; resize:none; min-height:44px; max-height:120px; overflow-y:auto; background:rgba(0,0,0,.3) !important; border:1px solid rgba(255,255,255,.08) !important; border-radius:12px !important; color:var(--text) !important; font-family:'Exo 2',sans-serif; font-size:.9rem; padding:11px 14px !important; transition:border-color .2s; outline:none; }
+.msg-input:focus { border-color:rgba(0,245,212,.35) !important; box-shadow:0 0 0 3px rgba(0,245,212,.07) !important; }
+.send-btn { width:44px; height:44px; flex-shrink:0; background:linear-gradient(135deg,var(--accent1),#00c9a7); border:none; border-radius:12px; color:#050816; font-size:1.1rem; cursor:pointer; display:flex; align-items:center; justify-content:center; transition:all .2s; }
+.send-btn:hover { transform:scale(1.08); box-shadow:0 4px 16px rgba(0,245,212,.3); }
+.send-btn:disabled { opacity:.45; cursor:not-allowed; transform:none !important; }
+.input-hints { display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; }
+.hint-chip { padding:5px 12px; background:rgba(0,0,0,.25); border:1px solid rgba(255,255,255,.07); border-radius:20px; font-size:.75rem; color:var(--muted); cursor:pointer; transition:all .2s; }
+.hint-chip:hover { background:rgba(0,245,212,.07); color:var(--accent1); border-color:rgba(0,245,212,.2); }
+
+/* No API key warning */
+.no-key-banner { background:rgba(245,158,11,.07); border:1px solid rgba(245,158,11,.25); border-radius:12px; padding:14px 18px; font-size:.85rem; color:#fbbf24; margin-bottom:16px; }
+
+/* ── Responsive ── */
+@media(max-width:768px){
+  .ai-page{flex-direction:column;height:auto;}
+  .ai-sidebar{width:100%;}
+  .chat-area{height:65vh;}
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="ai-page">
+
+  <!-- ── SIDEBAR ── -->
+  <aside class="ai-sidebar">
+
+    <!-- Mode selector -->
+    <div class="ai-sidebar-card">
+      <div class="text-muted mb-2" style="font-size:.7rem;font-weight:700;letter-spacing:1.5px;text-transform:uppercase">Suhbat rejimi</div>
+      <button class="ai-mode-btn active" id="mode-general" onclick="setMode('general')">
+        <span class="ai-mode-icon">💬</span>
+        <div>
+          <div>Umumiy yordam</div>
+          <div style="font-size:.72rem;color:var(--muted);font-weight:400">Har qanday savol</div>
+        </div>
+      </button>
+      <button class="ai-mode-btn" id="mode-code" onclick="setMode('code')">
+        <span class="ai-mode-icon">💻</span>
+        <div>
+          <div>Kod tahlili</div>
+          <div style="font-size:.72rem;color:var(--muted);font-weight:400">Kodingizni tushunting</div>
+        </div>
+      </button>
+      <button class="ai-mode-btn" id="mode-debug" onclick="setMode('debug')">
+        <span class="ai-mode-icon">🐛</span>
+        <div>
+          <div>Debug yordam</div>
+          <div style="font-size:.72rem;color:var(--muted);font-weight:400">Xatolarni toping</div>
+        </div>
+      </button>
+      <button class="ai-mode-btn" id="mode-learn" onclick="setMode('learn')">
+        <span class="ai-mode-icon">📚</span>
+        <div>
+          <div>O'rganish</div>
+          <div style="font-size:.72rem;color:var(--muted);font-weight:400">Tushuncha, misol</div>
+        </div>
+      </button>
+    </div>
+
+    <!-- Quick topics -->
+    <div class="ai-sidebar-card">
+      <div class="text-muted mb-2" style="font-size:.7rem;font-weight:700;letter-spacing:1.5px;text-transform:uppercase">Tezkor mavzular</div>
+      <div>
+        <span class="topic-chip" onclick="insertTopic('Python o\'zgaruvchilar nima?')">🐍 Python</span>
+        <span class="topic-chip" onclick="insertTopic('JavaScript arrow function nima?')">⚡ JS</span>
+        <span class="topic-chip" onclick="insertTopic('For tsikl qanday ishlaydi?')">🔄 Tsikl</span>
+        <span class="topic-chip" onclick="insertTopic('Funksiya va metod farqi?')">🔧 Funksiya</span>
+        <span class="topic-chip" onclick="insertTopic('Massiv nima va qanday ishlatiladi?')">📋 Massiv</span>
+        <span class="topic-chip" onclick="insertTopic('If-else va switch farqi?')">❓ Shartlar</span>
+        <span class="topic-chip" onclick="insertTopic('OOP asosiy tushunchalarini tushuntir')">🏗️ OOP</span>
+        <span class="topic-chip" onclick="insertTopic('Rekursiya nima? Misol keltir')">♻️ Rekursiya</span>
+        <span class="topic-chip" onclick="insertTopic('HTML va CSS farqi nima?')">🌐 Web</span>
+        <span class="topic-chip" onclick="insertTopic('Git va GitHub nima?')">📦 Git</span>
+      </div>
+    </div>
+
+    <!-- Stats -->
+    <div class="ai-sidebar-card">
+      <div class="text-muted mb-2" style="font-size:.7rem;font-weight:700;letter-spacing:1.5px;text-transform:uppercase">Sizning darajangiz</div>
+      <div class="d-flex align-items-center gap-10 gap-3">
+        <div class="d-flex flex-column align-items-center">
+          <span class="badge level-badge level-{{ user.level|lower }} px-3 py-2" style="font-size:.85rem">{{ user.level }}</span>
+        </div>
+        <div>
+          <div style="font-size:.8rem;color:var(--text)"><i class="bi bi-lightning-fill text-accent1 me-1"></i>{{ user.xp }} XP</div>
+          <div style="font-size:.75rem;color:var(--muted)">{{ user.streak_days }} kunlik seriya 🔥</div>
+        </div>
+      </div>
+      <div class="progress mt-3" style="height:5px">
+        <div class="progress-bar" style="width:{{ user.level_progress_percent }}%"></div>
+      </div>
+      <div class="text-muted mt-1" style="font-size:.68rem;text-align:right">Keyingi daraja: {{ user.level_progress_percent }}%</div>
+    </div>
+
+  </aside>
+
+  <!-- ── CHAT AREA ── -->
+  <div class="chat-area">
+
+    <!-- Header -->
+    <div class="chat-header">
+      <div class="ai-avatar">🤖</div>
+      <div class="flex-grow-1">
+        <div class="fw-bold" style="font-family:'Orbitron',sans-serif;font-size:.95rem">GROK AI Yordamchi</div>
+        <div class="ai-status">Faol • CodeQuest uchun moslashtirilgan</div>
+      </div>
+      <button onclick="clearChat()" class="btn btn-ghost btn-sm px-3" title="Suhbatni tozalash">
+        <i class="bi bi-trash3 me-1"></i>Tozalash
+      </button>
+    </div>
+
+    <!-- Messages -->
+    <div class="messages-wrap" id="messages-wrap">
+      <!-- Welcome message -->
+      <div class="msg-row" id="welcome-msg">
+        <div class="msg-avatar ai-av">🤖</div>
+        <div class="msg-body">
+          <div class="bubble ai">
+            <div style="font-family:'Orbitron',sans-serif;font-size:.7rem;color:var(--accent2);letter-spacing:1px;margin-bottom:8px">GROK AI YORDAMCHI</div>
+            Salom, <strong style="color:var(--accent1)">{{ user.first_name|default:user.username }}</strong>! 👋<br><br>
+            Men sizning dasturlash sayohatingizda yordamchingizman. Quyidagilarda yordam bera olaman:<br>
+            <ul style="margin:10px 0 0;padding-left:20px;font-size:.88rem">
+              <li>🐍 Python, JavaScript, HTML/CSS — har qanday til</li>
+              <li>🐛 Kod xatolarini topish va tushuntirish</li>
+              <li>📚 Yangi konseptlarni misol bilan tushuntirish</li>
+              <li>⚡ Quiz va o'yinlardagi xatolarni tahlil qilish</li>
+            </ul>
+          </div>
+          <div class="msg-time">Hozir</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Input area -->
+    <div class="input-area">
+      {% if not has_grok_key %}
+      <div class="no-key-banner">
+        <i class="bi bi-exclamation-triangle me-2"></i>
+        <strong>Grok API key topilmadi!</strong> AI ishlashi uchun <code>.env</code> fayliga 
+        <code>GROK_API_KEY=xai-xxxxxxxx</code> qo'shing va serverni qayta ishga tushiring.
+      </div>
+      {% endif %}
+      <div class="input-row">
+        <textarea
+          class="msg-input"
+          id="msg-input"
+          placeholder="Savolingizni yozing... (Shift+Enter yangi qator, Enter yuborish)"
+          rows="1"
+          {% if not has_grok_key %}disabled{% endif %}
+          onkeydown="handleKey(event)"
+          oninput="this.style.height='auto';this.style.height=Math.min(this.scrollHeight,120)+'px'"
+        ></textarea>
+        <button class="send-btn" id="send-btn" onclick="sendMsg()" {% if not has_grok_key %}disabled{% endif %} title="Yuborish">
+          <i class="bi bi-send-fill" style="font-size:.9rem"></i>
+        </button>
+      </div>
+      <div class="input-hints" id="quick-hints">
+        <span class="hint-chip" onclick="quickSend('Bu kodni tushuntir: ')">💡 Kodni tushuntir</span>
+        <span class="hint-chip" onclick="quickSend('Bu xatoni tuzat: ')">🔧 Xatoni tuzat</span>
+        <span class="hint-chip" onclick="quickSend('Oddiy misol keltir: ')">📋 Misol keltir</span>
+        <span class="hint-chip" onclick="quickSend('Farqini tushuntir: ')">⚖️ Farqini ayt</span>
+      </div>
+    </div>
+
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const CSRF = '{{ csrf_token }}';
+let conversationHistory = [];
+let currentMode = 'general';
+let isTyping = false;
+
+// ── Mode ─────────────────────────────────────────────────────
+const modeSystems = {
+  general: "Siz CodeQuest ta'lim platformasining AI yordamchisisiz. Dasturlash bo'yicha savollariga o'zbek tilida aniq, qisqa va tushunarli javob bering. Kod misollarini triple backtick ichida keltiring.",
+  code:    "Siz kod tahlilchisisiz. Foydalanuvchi keltiradigan kodlarni o'zbek tilida tushuntiring: nima qilishini, qanday ishlashini, qanday yaxshilash mumkinligini batafsil aytib bering.",
+  debug:   "Siz debug mutaxassisisiz. Foydalanuvchi ko'rsatgan kodel ichidagi xatolarni toping, nima uchun xato ekanini tushuntiring va to'g'ri versiyasini ko'rsating. O'zbek tilida.",
+  learn:   "Siz sabr-toqatli o'qituvchisiz. Dasturlash konseptlarini bosqichma-bosqich, oddiy so'zlar va hayotiy misollar bilan tushuntiring. Har doim amaliy kod misoli keltiring.",
+};
+
+function setMode(mode) {
+  currentMode = mode;
+  document.querySelectorAll('.ai-mode-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('mode-' + mode).classList.add('active');
+  conversationHistory = [];
+  clearMessages();
+  addMsg('ai', `Rejim o'zgartirildi: <strong>${{general:'💬 Umumiy yordam',code:'💻 Kod tahlili',debug:'🐛 Debug yordam',learn:'📚 O\'rganish'}[mode]}</strong>. Qanday yordam kerak?`);
+}
+
+// ── Messaging ────────────────────────────────────────────────
+function handleKey(e) {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMsg(); }
+}
+
+function quickSend(text) {
+  const inp = document.getElementById('msg-input');
+  inp.value = text;
+  inp.focus();
+  inp.style.height = 'auto';
+  inp.style.height = Math.min(inp.scrollHeight, 120) + 'px';
+}
+
+function insertTopic(topic) {
+  const inp = document.getElementById('msg-input');
+  inp.value = topic;
+  inp.focus();
+  sendMsg();
+}
+
+async function sendMsg() {
+  const inp = document.getElementById('msg-input');
+  const text = inp.value.trim();
+  if (!text || isTyping) return;
+
+  inp.value = '';
+  inp.style.height = 'auto';
+  addMsg('user', escapeHtml(text));
+  conversationHistory.push({ role: 'user', content: text });
+
+  showTyping();
+  const sendBtn = document.getElementById('send-btn');
+  sendBtn.disabled = true;
+  isTyping = true;
+
+  try {
+    const res = await fetch('/api/ai-chat/', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF },
+      body: JSON.stringify({
+        messages: [
+          { role: 'system', content: modeSystems[currentMode] },
+          ...conversationHistory
+        ],
+        context: currentMode,
+      })
+    });
+    const data = await res.json();
+    hideTyping();
+
+    if (data.success) {
+      conversationHistory.push({ role: 'assistant', content: data.reply });
+      addMsg('ai', formatReply(data.reply));
+    } else {
+      addMsg('ai', `<span style="color:var(--red)">⚠️ Xato: ${escapeHtml(data.error || 'Noma\'lum xato')}</span>`);
+    }
+  } catch (e) {
+    hideTyping();
+    addMsg('ai', '<span style="color:var(--red)">⚠️ Server bilan bog\'lanishda xato. Iltimos, qayta urinib ko\'ring.</span>');
+  }
+
+  isTyping = false;
+  sendBtn.disabled = false;
+  inp.focus();
+}
+
+// ── Message rendering ─────────────────────────────────────────
+function addMsg(role, html) {
+  const wrap = document.getElementById('messages-wrap');
+  const time = new Date().toLocaleTimeString('uz-UZ', { hour: '2-digit', minute: '2-digit' });
+  const isAI = role === 'ai';
+  const row = document.createElement('div');
+  row.className = 'msg-row' + (isAI ? '' : ' user');
+  row.innerHTML = `
+    <div class="msg-avatar ${isAI ? 'ai-av' : 'user-av'}">${isAI ? '🤖' : '{{ user.username|first|upper }}'}</div>
+    <div class="msg-body">
+      <div class="bubble ${isAI ? 'ai' : 'user'}">${html}</div>
+      <div class="msg-time">${time}</div>
+    </div>
+  `;
+  wrap.appendChild(row);
+  wrap.scrollTop = wrap.scrollHeight;
+}
+
+function showTyping() {
+  const wrap = document.getElementById('messages-wrap');
+  const el = document.createElement('div');
+  el.className = 'msg-row';
+  el.id = 'typing-indicator';
+  el.innerHTML = `
+    <div class="msg-avatar ai-av">🤖</div>
+    <div class="msg-body">
+      <div class="typing-bubble">
+        <div class="t-dot"></div><div class="t-dot"></div><div class="t-dot"></div>
+      </div>
+    </div>
+  `;
+  wrap.appendChild(el);
+  wrap.scrollTop = wrap.scrollHeight;
+}
+
+function hideTyping() {
+  document.getElementById('typing-indicator')?.remove();
+}
+
+function clearMessages() {
+  const wrap = document.getElementById('messages-wrap');
+  wrap.innerHTML = '';
+}
+
+function clearChat() {
+  conversationHistory = [];
+  clearMessages();
+  addMsg('ai', 'Suhbat tozalandi! Yangi savolingizni yozing. 🚀');
+}
+
+// ── Formatting ───────────────────────────────────────────────
+function escapeHtml(text) {
+  return text.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function formatReply(text) {
+  // Code blocks
+  text = text.replace(/```(\w*)\n?([\s\S]*?)```/g, (_, lang, code) =>
+    `<pre><code class="${lang}">${escapeHtml(code.trim())}</code></pre>`
+  );
+  // Inline code
+  text = text.replace(/`([^`]+)`/g, '<code>$1</code>');
+  // Bold
+  text = text.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+  // Italic
+  text = text.replace(/\*([^*]+)\*/g, '<em>$1</em>');
+  // Newlines
+  text = text.replace(/\n/g, '<br>');
+  return text;
+}
+</script>
+{% endblock %}

@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Reyting — GameCode{% endblock %}
+{% block content %}
+<div class="container py-4" style="max-width:800px">
+  <h3 class="mb-4"><i class="bi bi-trophy text-warning me-2"></i>Reyting</h3>
+  {% if user_rank %}
+  <div class="gc-card p-3 rounded-3 mb-4" style="border:1px solid rgba(255,193,7,.3)">
+    <div class="d-flex align-items-center gap-3">
+      <span class="text-warning fw-bold fs-4">#{{ user_rank }}</span>
+      <span class="text-muted">Barcha talabalar orasidagi joriy o'rningiz</span>
+    </div>
+  </div>
+  {% endif %}
+  <div class="gc-card rounded-4 overflow-hidden">
+    <div class="p-3 d-flex gap-3 fw-semibold text-muted small border-bottom border-secondary px-4">
+      <span style="width:40px">O'rin</span>
+      <span class="flex-grow-1">Talaba</span>
+      <span style="width:80px" class="text-center">Daraja</span>
+      <span style="width:80px" class="text-end">XP</span>
+    </div>
+    {% for student in students %}
+    <div class="d-flex align-items-center gap-3 p-3 px-4 border-bottom border-secondary {% if student == user %}leaderboard-highlight{% endif %}">
+      <span class="fw-bold" style="width:40px">
+        {% if forloop.counter == 1 %}<i class="bi bi-trophy-fill text-warning"></i>
+        {% elif forloop.counter == 2 %}<i class="bi bi-trophy-fill text-secondary"></i>
+        {% elif forloop.counter == 3 %}<i class="bi bi-trophy-fill" style="color:#cd7f32"></i>
+        {% else %}{{ forloop.counter }}{% endif %}
+      </span>
+      <img src="{{ student.get_avatar_url }}" class="rounded-circle" width="36" height="36"
+        style="object-fit:cover" onerror="this.src='/static/images/default_avatar.png'">
+      <div class="flex-grow-1">
+        <div class="fw-semibold {% if student == user %}text-warning{% endif %}">
+          {{ student.username }}{% if student == user %} <span class="badge bg-warning text-dark ms-1">Siz</span>{% endif %}
+        </div>
+        <small class="text-muted"><i class="bi bi-fire text-danger me-1"></i>{{ student.streak_days }} kunlik seriya</small>
+      </div>
+      <span style="width:80px" class="text-center">
+        <span class="badge level-badge level-{{ student.level|lower }}">{{ student.level }}</span>
+      </span>
+      <span class="fw-bold text-warning" style="width:80px;text-align:right">{{ student.xp }}</span>
+    </div>
+    {% endfor %}
+  </div>
+  {% include "partials/pagination.html" %}
+</div>
+{% endblock %}

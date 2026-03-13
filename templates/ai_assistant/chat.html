@@ -1,0 +1,105 @@
+{% extends 'base.html' %}
+{% block title %}AI Yordamchi{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1 class="page-title">🤖 AI Yordamchi</h1>
+  <p class="page-subtitle">Dasturlash bo'yicha savollaringizni bering</p>
+</div>
+
+<div class="glass-card-strong chat-container">
+  <div class="chat-messages" id="chatMessages">
+    <div class="message ai">
+      <div class="message-avatar">🤖</div>
+      <div class="message-content">
+        <strong>Salom, {{ user.username }}! 👋</strong><br><br>
+        Men GameCode AI yordamchisiman. Sizga dasturlash bo'yicha yordam bera olaman:<br><br>
+        🐍 Python, JavaScript, HTML/CSS savollari<br>
+        🐛 Kod xatolarini tushuntirish<br>
+        💡 Yangi tushunchalarni tushuntirish<br>
+        📚 O'rganish yo'nalish berish<br><br>
+        Savol bering, yordam beraman! 🚀
+      </div>
+    </div>
+  </div>
+
+  <div class="chat-input-area">
+    <textarea class="chat-input" id="chatInput" placeholder="Savolingizni yozing... (Enter = yuborish, Shift+Enter = yangi qator)" rows="1"></textarea>
+    <button onclick="sendMessage()" class="btn btn-primary" id="sendBtn" style="flex-shrink:0;height:44px;padding:0 20px">
+      ➤
+    </button>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+let chatHistory = [];
+
+const chatMessages = document.getElementById('chatMessages');
+const chatInput = document.getElementById('chatInput');
+
+chatInput.addEventListener('keydown', function(e){
+  if(e.key === 'Enter' && !e.shiftKey){ e.preventDefault(); sendMessage(); }
+  this.style.height = 'auto';
+  this.style.height = Math.min(this.scrollHeight, 120) + 'px';
+});
+
+function addMessage(text, role){
+  const div = document.createElement('div');
+  div.className = 'message ' + role;
+  const avatar = document.createElement('div');
+  avatar.className = 'message-avatar';
+  avatar.textContent = role === 'user' ? '{{ user.username|first|upper }}' : '🤖';
+  const content = document.createElement('div');
+  content.className = 'message-content';
+  content.innerHTML = formatMessage(text);
+  div.appendChild(avatar);
+  div.appendChild(content);
+  chatMessages.appendChild(div);
+  chatMessages.scrollTop = chatMessages.scrollHeight;
+  return div;
+}
+
+function formatMessage(text){
+  return text
+    .replace(/```(\w*)\n([\s\S]*?)```/g, '<pre><code>$2</code></pre>')
+    .replace(/`([^`]+)`/g, '<code style="background:rgba(0,0,0,.3);padding:2px 6px;border-radius:4px;font-family:JetBrains Mono,monospace;font-size:12px">$1</code>')
+    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+    .replace(/\n/g, '<br>');
+}
+
+async function sendMessage(){
+  const msg = chatInput.value.trim();
+  if(!msg) return;
+  chatInput.value = '';
+  chatInput.style.height = 'auto';
+
+  addMessage(msg, 'user');
+  chatHistory.push({role:'user', content:msg});
+
+  // Typing indicator
+  const typingDiv = document.createElement('div');
+  typingDiv.className = 'message ai';
+  typingDiv.innerHTML = '<div class="message-avatar">🤖</div><div class="typing-indicator"><div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div></div>';
+  chatMessages.appendChild(typingDiv);
+  chatMessages.scrollTop = chatMessages.scrollHeight;
+
+  const sendBtn = document.getElementById('sendBtn');
+  sendBtn.disabled = true;
+
+  try {
+    const r = await fetch('/ai/message/', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json','X-CSRFToken':getCsrf()},
+      body: JSON.stringify({message:msg, history:chatHistory.slice(-10)})
+    });
+    const d = await r.json();
+    typingDiv.remove();
+    const aiMsg = addMessage(d.response, 'ai');
+    chatHistory.push({role:'assistant', content:d.response});
+  } catch(e){
+    typingDiv.remove();
+    addMessage('Xatolik yuz berdi. Qayta urinib ko\'ring.', 'ai');
+  }
+  sendBtn.disabled = false;
+}
+{% endblock %}

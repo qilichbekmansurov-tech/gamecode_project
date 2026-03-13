@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% block title %}{{ quiz.title }} — GameCode{% endblock %}
+{% block content %}
+<div class="container py-4" style="max-width:700px">
+  <div class="gc-card p-4 rounded-4 mb-4">
+    <div class="d-flex justify-content-between align-items-center">
+      <div>
+        <h3 class="mb-1">{{ quiz.title }}</h3>
+        <span class="text-muted small">{{ quiz.total_questions }} savol · O'tish: {{ quiz.passing_score }}%</span>
+      </div>
+      <div class="text-center">
+        <div id="timer" class="fs-2 fw-bold text-warning">{{ quiz.time_limit }}</div>
+        <small class="text-muted">soniya</small>
+      </div>
+    </div>
+  </div>
+
+  <div id="quizForm">
+    {% for question in questions %}
+    <div class="gc-card p-4 rounded-4 mb-3 question-card" id="q{{ question.id }}">
+      <div class="d-flex align-items-start gap-2 mb-3">
+        <span class="badge bg-secondary rounded-pill">{{ forloop.counter }}</span>
+        <p class="mb-0 fw-semibold">{{ question.text }}</p>
+      </div>
+      <div class="choices">
+        {% for choice in question.choices.all %}
+        <label class="choice-label d-flex align-items-center gap-3 p-3 rounded-3 mb-2 cursor-pointer">
+          <input type="radio" name="q{{ question.id }}" value="{{ choice.id }}" class="form-check-input flex-shrink-0">
+          <span>{{ choice.text }}</span>
+        </label>
+        {% endfor %}
+      </div>
+    </div>
+    {% endfor %}
+
+    <div class="d-flex justify-content-end mt-3">
+      <button class="btn btn-warning px-5 fw-bold" onclick="submitQuiz()">
+        <i class="bi bi-send me-2"></i>Testni yuborish
+      </button>
+    </div>
+  </div>
+
+  <div id="resultsSection" style="display:none">
+    <div id="resultsContent"></div>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+let timeLeft = {{ quiz.time_limit }};
+let startTime = Date.now();
+const timerEl = document.getElementById("timer");
+const timerInterval = setInterval(() => {
+  timeLeft--;
+  timerEl.textContent = timeLeft;
+  if (timeLeft <= 10) timerEl.classList.add("text-danger");
+  if (timeLeft <= 0) { clearInterval(timerInterval); submitQuiz(); }
+}, 1000);
+
+async function submitQuiz() {
+  clearInterval(timerInterval);
+  const timeTaken = Math.floor((Date.now() - startTime) / 1000);
+  const answers = {};
+  document.querySelectorAll("input[type=radio]:checked").forEach(r => {
+    const name = r.name;
+    const qId = name.replace("q", "");
+    answers[qId] = r.value;
+  });
+  const res = await fetch("{% url 'quiz_submit' quiz.pk %}", {
+    method: "POST",
+    headers: {"Content-Type": "application/json", "X-CSRFToken": getCsrf()},
+    body: JSON.stringify({answers, time_taken: timeTaken})
+  });
+  const data = await res.json();
+  showResults(data);
+}
+
+function showResults(data) {
+  document.getElementById("quizForm").style.display = "none";
+  document.getElementById("resultsSection").style.display = "block";
+  let html = `<div class="gc-card p-4 rounded-4 mb-4 ${data.passed ? 'border border-success' : 'border border-danger'}">
+    <div class="text-center mb-3">
+      <div class="display-3 ${data.passed ? 'text-success' : 'text-danger'}">${data.passed ? '🎉' : '😅'}</div>
+      <h3 class="mt-2">${data.passed ? 'Test topshirildi!' : 'Qayta urinish'}</h3>
+      <div class="fs-2 fw-bold text-warning">${data.score}%</div>
+      <div class="text-muted">${data.correct}/${data.total} to'g'ri</div>
+      ${data.xp_earned ? `<div class="badge bg-warning text-dark mt-2 fs-6">+${data.xp_earned} XP qo'lga kiritildi!</div>` : ''}
+      ${data.speed_bonus ? '<div class="badge bg-info ms-2 fs-6">⚡ Tezlik bonusi!</div>' : ''}
+    </div>
+  </div>`;
+  data.questions.forEach((q, i) => {
+    html += `<div class="gc-card p-3 rounded-3 mb-2 ${q.user_correct ? 'border-start border-success' : 'border-start border-danger'} border-3">
+      <div class="small fw-semibold mb-1">${i+1}. ${q.question}</div>
+      <div class="small ${q.user_correct ? 'text-success' : 'text-danger'}">
+        ${q.user_correct ? '✓ To\'g\'ri' : '✗ To\'g\'ri javob: ' + q.correct}
+      </div>
+      ${q.explanation ? `<div class="text-muted small mt-1">${q.explanation}</div>` : ''}
+    </div>`;
+  });
+  html += '<div class="text-center mt-4"><a href="javascript:location.reload()" class="btn btn-outline-warning me-2">Qayta urinish</a><a href="/courses/" class="btn btn-warning">O\'rganishni davom ettirish</a></div>';
+  document.getElementById("resultsContent").innerHTML = html;
+}
+
+function getCsrf() {
+  return document.cookie.split(";").find(c => c.trim().startsWith("csrftoken="))?.split("=")[1] || "";
+}
+</script>
+{% endblock %}

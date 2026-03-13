@@ -1,0 +1,36 @@
+<!DOCTYPE html><html lang="uz"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"><title>Talaba Kirish</title>
+{% load static %}<link rel="stylesheet" href="{% static 'css/style.css' %}">
+<style>body{display:flex;align-items:center;justify-content:center;min-height:100vh;padding:20px}
+.auth-box{max-width:420px;width:100%;animation:fadeInUp .5s ease}
+@keyframes fadeInUp{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:translateY(0)}}
+.auth-header{text-align:center;margin-bottom:36px}
+.auth-icon{font-size:56px;margin-bottom:16px;display:block}
+.auth-title{font-size:28px;font-weight:700;background:linear-gradient(135deg,#6c63ff,#00d4ff);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.auth-sub{color:var(--text-secondary);font-size:14px;margin-top:8px}
+.auth-form{padding:36px}
+</style></head><body>
+<div class="auth-box">
+  <div class="auth-header">
+    <span class="auth-icon">🎓</span>
+    <h1 class="auth-title">Talaba Kirish</h1>
+    <p class="auth-sub">Hisobingizga kiring va o'ynang!</p>
+  </div>
+  {% if messages %}{% for m in messages %}<div class="alert alert-error">❌ {{m}}</div>{% endfor %}{% endif %}
+  <div class="glass-card-strong auth-form">
+    <form method="post">{% csrf_token %}
+      <div class="form-group">
+        <label class="form-label">Foydalanuvchi nomi</label>
+        <input type="text" name="username" class="form-control" placeholder="username" required autofocus>
+      </div>
+      <div class="form-group" style="margin-bottom:28px">
+        <label class="form-label">Parol</label>
+        <input type="password" name="password" class="form-control" placeholder="••••••••" required>
+      </div>
+      <button type="submit" class="btn btn-primary btn-lg" style="width:100%">🎮 Kirish</button>
+    </form>
+    <div style="text-align:center;margin-top:20px;font-size:13px;color:var(--text-secondary)">
+      Hisob yo'qmi? <a href="{% url 'student_register' %}" style="color:var(--primary-light);text-decoration:none;font-weight:600">Ro'yxatdan o'ting →</a>
+    </div>
+    <div style="text-align:center;margin-top:12px"><a href="{% url 'select_login' %}" style="color:var(--text-secondary);font-size:13px;text-decoration:none">← Orqaga</a></div>
+  </div>
+</div></body></html>

@@ -1,0 +1,46 @@
+<!DOCTYPE html><html lang="uz"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"><title>Ro'yxatdan O'tish</title>
+{% load static %}<link rel="stylesheet" href="{% static 'css/style.css' %}">
+<style>body{display:flex;align-items:center;justify-content:center;min-height:100vh;padding:20px}
+.auth-box{max-width:460px;width:100%;animation:fadeInUp .5s ease}
+@keyframes fadeInUp{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:translateY(0)}}
+.auth-header{text-align:center;margin-bottom:32px}
+.auth-icon{font-size:56px;margin-bottom:16px;display:block}
+.auth-title{font-size:28px;font-weight:700;background:linear-gradient(135deg,#00e676,#00d4ff);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.auth-form{padding:32px}
+</style></head><body>
+<div class="auth-box">
+  <div class="auth-header">
+    <span class="auth-icon">✨</span>
+    <h1 class="auth-title">Ro'yxatdan O'ting</h1>
+    <p style="color:var(--text-secondary);font-size:14px;margin-top:8px">Bepul hisob oching va boshlang!</p>
+  </div>
+  <div class="glass-card-strong auth-form">
+    {% if form.errors %}<div class="alert alert-error">❌ Ma'lumotlarni to'g'ri kiriting</div>{% endif %}
+    <form method="post">{% csrf_token %}
+      <div class="form-group">
+        <label class="form-label">To'liq ism</label>
+        <input type="text" name="full_name" class="form-control" placeholder="Ism Familiya">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Foydalanuvchi nomi</label>
+        <input type="text" name="username" class="form-control" placeholder="username" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Email</label>
+        <input type="email" name="email" class="form-control" placeholder="email@example.com">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Parol</label>
+        <input type="password" name="password" class="form-control" placeholder="••••••••" required>
+      </div>
+      <div class="form-group" style="margin-bottom:28px">
+        <label class="form-label">Parolni tasdiqlang</label>
+        <input type="password" name="password2" class="form-control" placeholder="••••••••" required>
+      </div>
+      <button type="submit" class="btn btn-success btn-lg" style="width:100%">✅ Ro'yxatdan O'tish</button>
+    </form>
+    <div style="text-align:center;margin-top:20px;font-size:13px;color:var(--text-secondary)">
+      Hisobingiz bormi? <a href="{% url 'student_login' %}" style="color:var(--primary-light);text-decoration:none;font-weight:600">Kirish →</a>
+    </div>
+  </div>
+</div></body></html>

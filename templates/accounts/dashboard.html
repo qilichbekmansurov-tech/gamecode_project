@@ -1,0 +1,372 @@
+{% extends "base.html" %}
+{% block title %}Bosh sahifa — CodeLearn{% endblock %}
+
+{% block extra_css %}
+<style>
+/* ── HERO ────────────────────────────────── */
+.hero-wrap {
+  background:
+    radial-gradient(ellipse at 80% 50%, rgba(124,92,252,0.1) 0%, transparent 55%),
+    radial-gradient(ellipse at 10% 80%, rgba(247,201,72,0.06) 0%, transparent 50%),
+    linear-gradient(135deg, #0b0d1c 0%, #090b16 100%);
+  border: 1px solid rgba(124,92,252,0.2);
+  border-radius: 24px;
+  padding: 40px 36px;
+  position: relative; overflow: hidden;
+}
+.hero-grid {
+  position: absolute; inset: 0;
+  background-image:
+    linear-gradient(rgba(255,255,255,0.02) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,0.02) 1px, transparent 1px);
+  background-size: 40px 40px;
+  mask-image: radial-gradient(ellipse at 50% 50%, black 30%, transparent 80%);
+}
+.avatar-ring {
+  border: 3px solid transparent;
+  background: linear-gradient(#0b0d1c, #0b0d1c) padding-box,
+              linear-gradient(135deg, var(--yellow), var(--purple)) border-box;
+  border-radius: 50%;
+}
+.xp-pill {
+  background: rgba(247,201,72,0.1);
+  border: 1px solid rgba(247,201,72,0.25);
+  color: var(--yellow);
+  border-radius: 20px; padding: 5px 14px;
+  font-size: 0.82rem; font-weight: 600;
+}
+.streak-pill {
+  background: rgba(248,113,113,0.1);
+  border: 1px solid rgba(248,113,113,0.25);
+  color: #f87171;
+  border-radius: 20px; padding: 5px 14px;
+  font-size: 0.82rem; font-weight: 600;
+}
+
+/* ── STAT CARDS ──────────────────────────── */
+.stat-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 20px;
+  position: relative; overflow: hidden;
+  transition: transform 0.25s, border-color 0.25s;
+}
+.stat-card:hover { transform: translateY(-4px); }
+.stat-card::after {
+  content: '';
+  position: absolute; bottom: 0; left: 0; right: 0;
+  height: 3px; border-radius: 0 0 16px 16px;
+}
+.sc-yellow::after { background: linear-gradient(90deg, var(--yellow), transparent); }
+.sc-purple::after { background: linear-gradient(90deg, var(--purple), transparent); }
+.sc-green::after  { background: linear-gradient(90deg, var(--green), transparent); }
+.sc-red::after    { background: linear-gradient(90deg, var(--red), transparent); }
+.stat-icon {
+  width: 44px; height: 44px; border-radius: 12px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.3rem; margin-bottom: 12px;
+}
+.si-yellow { background: rgba(247,201,72,0.1); }
+.si-purple { background: rgba(124,92,252,0.1); }
+.si-green  { background: rgba(34,197,94,0.1); }
+.si-red    { background: rgba(248,113,113,0.1); }
+.stat-num  { font-size: 2rem; font-weight: 700; line-height: 1; margin-bottom: 4px; }
+.stat-label { font-size: 0.8rem; color: var(--muted); font-weight: 500; }
+
+/* ── GAME CARDS ──────────────────────────── */
+.game-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 20px;
+  text-decoration: none;
+  display: block;
+  transition: transform 0.2s, border-color 0.2s, box-shadow 0.2s;
+  position: relative; overflow: hidden;
+}
+.game-card:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 12px 40px rgba(0,0,0,0.4);
+  text-decoration: none;
+}
+.game-card-js:hover    { border-color: rgba(247,223,30,0.4); }
+.game-card-html:hover  { border-color: rgba(228,77,38,0.4); }
+.game-card-calc:hover  { border-color: rgba(34,197,94,0.4); }
+.game-card-py:hover    { border-color: rgba(55,118,171,0.4); }
+.game-card-mix:hover   { border-color: rgba(124,92,252,0.4); }
+.game-emoji { font-size: 2.2rem; margin-bottom: 10px; display: block; }
+.game-name  { font-weight: 700; font-size: 0.95rem; color: var(--text); margin-bottom: 4px; }
+.game-desc  { font-size: 0.78rem; color: var(--muted); line-height: 1.4; }
+.game-xp {
+  position: absolute; top: 14px; right: 14px;
+  background: rgba(247,201,72,0.12);
+  color: var(--yellow); font-size: 0.7rem; font-weight: 700;
+  padding: 2px 8px; border-radius: 20px;
+  border: 1px solid rgba(247,201,72,0.2);
+}
+.game-lang {
+  display: inline-flex; align-items: center; gap: 4px;
+  margin-top: 10px; font-size: 0.72rem; font-weight: 600;
+  padding: 3px 8px; border-radius: 6px;
+}
+
+/* ── LEADERBOARD ─────────────────────────── */
+.lb-row {
+  display: flex; align-items: center; gap: 12px;
+  padding: 10px 14px; border-radius: 10px;
+  transition: background 0.15s;
+}
+.lb-row:hover { background: rgba(255,255,255,0.03); }
+.lb-row.me { background: rgba(247,201,72,0.05); }
+.lb-rank {
+  width: 28px; text-align: center;
+  font-weight: 700; font-size: 0.85rem; color: var(--muted);
+  flex-shrink: 0;
+}
+.lb-rank.gold   { color: #fbbf24; }
+.lb-rank.silver { color: #94a3b8; }
+.lb-rank.bronze { color: #cd7f32; }
+
+/* ── XP LOG ──────────────────────────────── */
+.xp-log-item {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 8px 0;
+  border-bottom: 1px solid rgba(255,255,255,0.04);
+}
+.xp-log-item:last-child { border-bottom: none; }
+
+/* ── SECTION HEADER ──────────────────────── */
+.section-header {
+  display: flex; justify-content: space-between; align-items: center;
+  margin-bottom: 16px;
+}
+.section-title {
+  font-weight: 700; font-size: 1rem;
+  display: flex; align-items: center; gap: 8px;
+}
+.section-title .dot {
+  width: 8px; height: 8px; border-radius: 50%;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4 px-4" style="max-width:1300px">
+
+  <!-- ── HERO ──────────────────────────────────── -->
+  <div class="hero-wrap mb-4 anim-fade-up">
+    <div class="hero-grid"></div>
+    <div class="row align-items-center position-relative">
+      <div class="col-auto">
+        <img src="{{ user.get_avatar_url }}" class="avatar-ring"
+          width="76" height="76" style="object-fit:cover"
+          onerror="this.src='/static/images/default_avatar.png'">
+      </div>
+      <div class="col">
+        <div class="d-flex align-items-center gap-2 mb-1 flex-wrap">
+          <span class="badge level-badge level-{{ user.level|lower }} px-2 py-1">{{ user.level }}</span>
+          <span class="text-muted small">Xush kelibsiz!</span>
+        </div>
+        <h1 class="fw-bold mb-2" style="font-size:1.9rem;letter-spacing:-0.5px">
+          Salom, <span style="color:var(--yellow)">{{ user.first_name|default:user.username }}</span> 👋
+        </h1>
+        <div class="d-flex flex-wrap gap-2 align-items-center mb-3">
+          <span class="xp-pill"><i class="bi bi-lightning-fill me-1"></i>{{ user.xp }} XP</span>
+          <span class="streak-pill"><i class="bi bi-fire me-1"></i>{{ user.streak_days }} kun seriya</span>
+        </div>
+        <!-- Progress bar -->
+        <div style="max-width:340px">
+          <div class="d-flex justify-content-between mb-1">
+            <span class="text-muted" style="font-size:0.75rem">Keyingi darajaga</span>
+            <span style="font-size:0.75rem;color:var(--yellow)">{{ xp_progress }}%</span>
+          </div>
+          <div class="progress" style="height:8px">
+            <div class="progress-bar" style="width:{{ xp_progress }}%"></div>
+          </div>
+        </div>
+      </div>
+      <div class="col-auto d-none d-md-flex flex-column gap-2 text-end">
+        <a href="{% url 'games_hub' %}" class="btn btn-glow px-4">
+          <i class="bi bi-controller me-2"></i>O'yinlarga o'tish
+        </a>
+        <a href="{% url 'leaderboard' %}" class="btn btn-ghost px-4">
+          <i class="bi bi-trophy me-2"></i>Reytingni ko'rish
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── STAT CARDS ─────────────────────────────── -->
+  <div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3 anim-fade-up" style="animation-delay:0.05s">
+      <div class="stat-card sc-yellow">
+        <div class="stat-icon si-yellow">🎮</div>
+        <div class="stat-num">{{ user.total_lessons_completed }}</div>
+        <div class="stat-label">Tugallangan darslar</div>
+      </div>
+    </div>
+    <div class="col-6 col-lg-3 anim-fade-up" style="animation-delay:0.1s">
+      <div class="stat-card sc-purple">
+        <div class="stat-icon si-purple">🧩</div>
+        <div class="stat-num">{{ user.total_challenges_solved }}</div>
+        <div class="stat-label">Yechilgan topshiriqlar</div>
+      </div>
+    </div>
+    <div class="col-6 col-lg-3 anim-fade-up" style="animation-delay:0.15s">
+      <div class="stat-card sc-green">
+        <div class="stat-icon si-green">✅</div>
+        <div class="stat-num">{{ user.total_quizzes_passed }}</div>
+        <div class="stat-label">O'tilgan testlar</div>
+      </div>
+    </div>
+    <div class="col-6 col-lg-3 anim-fade-up" style="animation-delay:0.2s">
+      <div class="stat-card sc-red">
+        <div class="stat-icon si-red">🔥</div>
+        <div class="stat-num">{{ user.streak_days }}</div>
+        <div class="stat-label">Kunlik seriya</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="row g-4">
+    <!-- ── O'YINLAR ─────────────────────────────── -->
+    <div class="col-lg-8">
+      <div class="section-header">
+        <div class="section-title">
+          <div class="dot" style="background:var(--yellow)"></div>
+          O'yin Markazi
+        </div>
+        <a href="{% url 'games_hub' %}" class="btn btn-ghost btn-sm px-3">
+          Barchasi <i class="bi bi-arrow-right ms-1"></i>
+        </a>
+      </div>
+
+      <div class="row g-3">
+        <div class="col-sm-6 col-md-4">
+          <a href="{% url 'game_js' %}" class="game-card game-card-js">
+            <span class="game-xp">+50 XP</span>
+            <span class="game-emoji">⚡</span>
+            <div class="game-name">JS Maydoni</div>
+            <div class="game-desc">JavaScript kodni yozib, darhol natijasini ko'ring</div>
+            <span class="game-lang" style="background:rgba(247,223,30,0.1);color:#f7df1e">
+              <i class="bi bi-lightning-fill"></i> JavaScript
+            </span>
+          </a>
+        </div>
+        <div class="col-sm-6 col-md-4">
+          <a href="{% url 'game_html' %}" class="game-card game-card-html">
+            <span class="game-xp">+40 XP</span>
+            <span class="game-emoji">🎨</span>
+            <div class="game-name">Veb-sahifa Qur</div>
+            <div class="game-desc">HTML + CSS bilan real veb-sahifa yarating</div>
+            <span class="game-lang" style="background:rgba(228,77,38,0.1);color:#f16529">
+              <i class="bi bi-file-code"></i> HTML/CSS
+            </span>
+          </a>
+        </div>
+        <div class="col-sm-6 col-md-4">
+          <a href="{% url 'game_calculator' %}" class="game-card game-card-calc">
+            <span class="game-xp">+80 XP</span>
+            <span class="game-emoji">🧮</span>
+            <div class="game-name">Kalkulyator</div>
+            <div class="game-desc">Mini-loyiha: kalkulyator qadamba-qadam</div>
+            <span class="game-lang" style="background:rgba(34,197,94,0.1);color:#22c55e">
+              <i class="bi bi-folder2"></i> Loyiha
+            </span>
+          </a>
+        </div>
+        <div class="col-sm-6 col-md-4">
+          <a href="{% url 'game_python' %}" class="game-card game-card-py">
+            <span class="game-xp">+35 XP</span>
+            <span class="game-emoji">🐍</span>
+            <div class="game-name">Python Viktorina</div>
+            <div class="game-desc">Kodni o'qib, natijasini toping</div>
+            <span class="game-lang" style="background:rgba(55,118,171,0.1);color:#4dabf7">
+              <i class="bi bi-snake"></i> Python
+            </span>
+          </a>
+        </div>
+        <div class="col-sm-6 col-md-4">
+          <a href="{% url 'game_blocks' %}" class="game-card game-card-mix">
+            <span class="game-xp">+30 XP</span>
+            <span class="game-emoji">🧩</span>
+            <div class="game-name">Kod Bloklari</div>
+            <div class="game-desc">Bloklarni to'g'ri tartibda joylashtiring</div>
+            <span class="game-lang" style="background:rgba(124,92,252,0.1);color:#a78bfa">
+              <i class="bi bi-puzzle"></i> Ko'p til
+            </span>
+          </a>
+        </div>
+        <div class="col-sm-6 col-md-4">
+          <div class="game-card" style="opacity:0.4;pointer-events:none;cursor:default">
+            <span class="game-xp">+100 XP</span>
+            <span class="game-emoji">🚀</span>
+            <div class="game-name">To-Do List</div>
+            <div class="game-desc">Tez yaqinda — JavaScript loyihasi</div>
+            <span class="game-lang" style="background:rgba(255,255,255,0.05);color:#6b7280">
+              <i class="bi bi-lock"></i> Yaqinda
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── RIGHT PANEL ───────────────────────────── -->
+    <div class="col-lg-4">
+
+      <!-- Leaderboard -->
+      <div class="gc-card p-4 mb-4">
+        <div class="section-header">
+          <div class="section-title">
+            <div class="dot" style="background:#fbbf24"></div>
+            Top Talabalar
+          </div>
+          <a href="{% url 'leaderboard' %}" class="btn btn-ghost btn-sm px-2" style="font-size:0.78rem">
+            Hammasi <i class="bi bi-arrow-right"></i>
+          </a>
+        </div>
+        {% for student in top_students %}
+        <div class="lb-row {% if student == user %}me{% endif %}">
+          <div class="lb-rank {% if forloop.counter == 1 %}gold{% elif forloop.counter == 2 %}silver{% elif forloop.counter == 3 %}bronze{% endif %}">
+            {% if forloop.counter == 1 %}🥇
+            {% elif forloop.counter == 2 %}🥈
+            {% elif forloop.counter == 3 %}🥉
+            {% else %}{{ forloop.counter }}{% endif %}
+          </div>
+          <img src="{{ student.get_avatar_url }}" class="rounded-circle" width="30" height="30"
+            style="object-fit:cover;flex-shrink:0" onerror="this.src='/static/images/default_avatar.png'">
+          <div class="flex-grow-1 overflow-hidden">
+            <div class="small fw-semibold text-truncate {% if student == user %}text-yellow{% endif %}">
+              {{ student.username }}{% if student == user %} <span style="color:var(--muted)">(Siz)</span>{% endif %}
+            </div>
+          </div>
+          <span class="badge level-badge level-{{ student.level|lower }}">{{ student.level }}</span>
+          <span style="font-size:0.78rem;color:var(--yellow);font-weight:600;white-space:nowrap">{{ student.xp }} XP</span>
+        </div>
+        {% endfor %}
+      </div>
+
+      <!-- Recent XP -->
+      <div class="gc-card p-4">
+        <div class="section-title mb-3">
+          <div class="dot" style="background:var(--purple)"></div>
+          So'nggi XP
+        </div>
+        {% for log in recent_xp %}
+        <div class="xp-log-item">
+          <span class="small text-muted text-truncate pe-3" style="max-width:200px">{{ log.reason }}</span>
+          <span class="tag tag-yellow flex-shrink-0">+{{ log.amount }}</span>
+        </div>
+        {% empty %}
+        <div class="text-center py-3">
+          <div style="font-size:2rem;opacity:0.3">⚡</div>
+          <p class="text-muted small mt-1">Hali XP yo'q. O'yinni boshlang!</p>
+        </div>
+        {% endfor %}
+      </div>
+
+    </div>
+  </div>
+</div>
+{% endblock %}

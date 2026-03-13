@@ -1,0 +1,104 @@
+{% extends 'base.html' %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<div class="page-header" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:16px">
+  <div>
+    <h1 class="page-title">Xush kelibsiz, {{ user.username }}! 👋</h1>
+    <p class="page-subtitle">Bugun yangi narsalar o'rganing va ball to'plang</p>
+  </div>
+  <a href="{% url 'game_list' %}" class="btn btn-primary btn-lg">🎮 O'yinlarni Ko'rish</a>
+</div>
+
+<div class="stats-grid">
+  <div class="glass-card stat-card">
+    <div class="stat-value">{{ total_points }}</div>
+    <div class="stat-label">⭐ Jami Ball</div>
+  </div>
+  <div class="glass-card stat-card">
+    <div class="stat-value">{{ completed_count }}</div>
+    <div class="stat-label">✅ Yakunlangan</div>
+  </div>
+  <div class="glass-card stat-card">
+    <div class="stat-value">{{ in_progress }}</div>
+    <div class="stat-label">▶️ Davom etmoqda</div>
+  </div>
+  <div class="glass-card stat-card">
+    <div class="stat-value">{{ user.level }}</div>
+    <div class="stat-label">🏅 Daraja</div>
+  </div>
+</div>
+
+<div class="grid-2" style="margin-bottom:32px">
+  <div>
+    <h2 style="font-size:20px;font-weight:600;margin-bottom:16px">🆕 Yangi O'yinlar</h2>
+    <div style="display:flex;flex-direction:column;gap:12px">
+      {% for game in recent_games %}
+      <a href="{% url 'play_game' game.id %}" class="glass-card" style="padding:16px 20px;text-decoration:none;color:inherit;display:flex;align-items:center;gap:16px">
+        <div style="width:44px;height:44px;background:linear-gradient(135deg,var(--primary),var(--secondary));border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0">🎯</div>
+        <div style="flex:1;min-width:0">
+          <div style="font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ game.title }}</div>
+          <div style="color:var(--text-secondary);font-size:12px;margin-top:2px">{{ game.get_language_display }} · {{ game.get_difficulty_display }}</div>
+        </div>
+        {% if game.id in completed_game_ids %}
+        <div class="completed-badge">✅</div>
+        {% else %}
+        <div style="color:var(--warning);font-size:13px;font-weight:600">+{{ game.points_reward }}</div>
+        {% endif %}
+      </a>
+      {% empty %}
+      <div class="glass-card" style="padding:24px;text-align:center;color:var(--text-secondary)">Hali o'yinlar yo'q</div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div>
+    <h2 style="font-size:20px;font-weight:600;margin-bottom:16px">🏆 Top Talabalar</h2>
+    <div class="glass-card" style="overflow:hidden">
+      {% for student in leaderboard %}
+      <div class="rank-{{ forloop.counter }}" style="display:flex;align-items:center;gap:12px;padding:14px 20px;border-bottom:1px solid rgba(255,255,255,.04){% if forloop.last %};border-bottom:none{% endif %}">
+        <div class="rank-badge">{{ forloop.counter }}</div>
+        <div class="user-avatar" style="width:36px;height:36px;font-size:14px">{{ student.username|first|upper }}</div>
+        <div style="flex:1">
+          <div style="font-size:14px;font-weight:600">{{ student.username }}</div>
+          <div style="font-size:12px;color:var(--text-secondary)">Daraja {{ student.level }}</div>
+        </div>
+        <div style="font-weight:700;color:var(--warning)">{{ student.points }} ⭐</div>
+      </div>
+      {% empty %}
+      <div style="padding:24px;text-align:center;color:var(--text-secondary)">Hali reyting yo'q</div>
+      {% endfor %}
+    </div>
+    <div style="margin-top:12px;text-align:right">
+      <a href="{% url 'leaderboard' %}" style="color:var(--primary-light);font-size:13px;text-decoration:none;font-weight:600">Barchasini ko'rish →</a>
+    </div>
+
+    <div style="margin-top:24px">
+      <h2 style="font-size:20px;font-weight:600;margin-bottom:16px">🤖 AI Yordamchi</h2>
+      <a href="{% url 'ai_chat' %}" class="glass-card" style="padding:24px;text-decoration:none;color:inherit;display:block">
+        <div style="display:flex;align-items:center;gap:16px">
+          <div style="width:52px;height:52px;background:linear-gradient(135deg,#ff6b6b,#ff8e53);border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:26px;box-shadow:0 4px 20px rgba(255,107,107,.3)">🤖</div>
+          <div>
+            <div style="font-size:16px;font-weight:600;margin-bottom:4px">AI bilan suhbat</div>
+            <div style="color:var(--text-secondary);font-size:13px">Dasturlash savollari, kod tahlili</div>
+          </div>
+          <div style="margin-left:auto;color:var(--text-secondary)">→</div>
+        </div>
+      </a>
+    </div>
+  </div>
+</div>
+
+<div>
+  <h2 style="font-size:20px;font-weight:600;margin-bottom:16px">📂 Kategoriyalar</h2>
+  <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:16px">
+    {% for cat in categories %}
+    <a href="{% url 'game_list' %}?category={{ cat.id }}" class="glass-card" style="padding:20px;text-align:center;text-decoration:none;color:inherit">
+      <div style="font-size:36px;margin-bottom:10px">{{ cat.icon }}</div>
+      <div style="font-size:14px;font-weight:600">{{ cat.name }}</div>
+    </a>
+    {% empty %}
+    <div class="glass-card" style="padding:20px;text-align:center;color:var(--text-secondary);grid-column:1/-1">Kategoriyalar yo'q</div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

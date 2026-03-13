@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+{% block title %}{{ challenge.title }} — GameCode{% endblock %}
+{% block extra_css %}
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/theme/dracula.min.css">
+<style>
+.CodeMirror { height: 400px; font-family: 'Fira Code', monospace; font-size: 14px; border-radius: 0 0 8px 8px; }
+.editor-toolbar { background: #2d2d2d; padding: 8px 12px; border-radius: 8px 8px 0 0; border-bottom: 1px solid #444; }
+</style>
+{% endblock %}
+{% block content %}
+<div class="container-fluid py-4 px-4">
+  <div class="row g-4">
+    <!-- Left: Description -->
+    <div class="col-lg-5">
+      <div class="gc-card p-4 rounded-4 h-100">
+        <div class="d-flex gap-2 mb-3 flex-wrap">
+          <span class="badge {% if challenge.difficulty == 'easy' %}bg-success{% elif challenge.difficulty == 'medium' %}bg-warning text-dark{% else %}bg-danger{% endif %}">
+            {{ challenge.get_difficulty_display }}
+          </span>
+          <span class="badge bg-secondary">{{ challenge.get_language_display }}</span>
+          <span class="badge bg-dark border border-warning text-warning">+{{ challenge.xp_reward }} XP</span>
+          {% if already_solved %}<span class="badge bg-success"><i class="bi bi-check-circle me-1"></i>Yechildi</span>{% endif %}
+        </div>
+        <h4 class="mb-3">{{ challenge.title }}</h4>
+        <div class="text-muted mb-4" style="white-space:pre-wrap">{{ challenge.description }}</div>
+        {% if challenge.hints %}
+        <div class="mt-3">
+          <button class="btn btn-sm btn-outline-secondary" type="button" data-bs-toggle="collapse" data-bs-target="#hints">
+            <i class="bi bi-lightbulb me-1"></i>Maslahatni ko'rish
+          </button>
+          <div class="collapse mt-2" id="hints">
+            <div class="p-3 rounded-3" style="background:rgba(255,193,7,.08);border:1px solid rgba(255,193,7,.2)">
+              {{ challenge.hints }}
+            </div>
+          </div>
+        </div>
+        {% endif %}
+        {% if best_submission %}
+        <div class="mt-4 p-3 rounded-3 bg-success bg-opacity-10 border border-success">
+          <div class="fw-semibold text-success mb-1"><i class="bi bi-check-circle me-2"></i>Eng yaxshi yuborilma</div>
+          <small class="text-muted">Ball: {{ best_submission.score|floatformat:0 }}% · {{ best_submission.tests_passed }}/{{ best_submission.tests_total }} test</small>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Right: Code Editor -->
+    <div class="col-lg-7">
+      <div class="gc-card rounded-4 overflow-hidden">
+        <div class="editor-toolbar d-flex justify-content-between align-items-center">
+          <span class="small text-muted"><i class="bi bi-file-code me-1"></i>{{ challenge.get_language_display }}</span>
+          <div class="d-flex gap-2">
+            <button class="btn btn-sm btn-outline-secondary" onclick="resetCode()">
+              <i class="bi bi-arrow-counterclockwise"></i>
+            </button>
+            <button class="btn btn-sm btn-warning fw-bold" onclick="submitCode()" id="submitBtn">
+              <i class="bi bi-play-fill me-1"></i>Ishga tushirish va yuborish
+            </button>
+          </div>
+        </div>
+        <textarea id="codeEditor">{{ challenge.starter_code }}</textarea>
+      </div>
+
+      <!-- Output -->
+      <div class="gc-card p-4 rounded-4 mt-3" id="outputSection" style="display:none">
+        <h6 class="mb-3"><i class="bi bi-terminal me-2"></i>Natijalar</h6>
+        <div id="outputContent"></div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/python/python.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/javascript/javascript.min.js"></script>
+<script>
+const starterCode = {{ challenge.starter_code|json_script:"starterCode" }};
+const editor = CodeMirror.fromTextArea(document.getElementById("codeEditor"), {
+  mode: "python", theme: "dracula", lineNumbers: true,
+  indentUnit: 4, tabSize: 4, indentWithTabs: false, lineWrapping: true,
+  extraKeys: {"Tab": function(cm){ cm.replaceSelection("    "); }}
+});
+
+function resetCode() {
+  const raw = document.getElementById("starterCode").textContent;
+  editor.setValue(JSON.parse(raw));
+}
+
+async function submitCode() {
+  const btn = document.getElementById("submitBtn");
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Ishlamoqda...';
+  const code = editor.getValue();
+  const formData = new FormData();
+  formData.append("code", code);
+  formData.append("csrfmiddlewaretoken", getCsrf());
+  try {
+    const res = await fetch("{% url 'submit_challenge' challenge.pk %}", {method:"POST",body:formData});
+    const data = await res.json();
+    showResults(data);
+  } catch(e) {
+    document.getElementById("outputSection").style.display = "block";
+    document.getElementById("outputContent").innerHTML = '<div class="text-danger">Error: ' + e + '</div>';
+  }
+  btn.disabled = false;
+  btn.innerHTML = '<i class="bi bi-play-fill me-1"></i>Ishga tushirish va yuborish';
+}
+
+function showResults(data) {
+  document.getElementById("outputSection").style.display = "block";
+  let html = '';
+  if (data.passed) {
+    html += `<div class="alert alert-success"><i class="bi bi-check-circle-fill me-2"></i>
+      <strong>Barcha testlar o'tdi!</strong> +${data.xp_earned} XP qo'lga kiritildi! 🎉</div>`;
+  } else {
+    html += `<div class="alert alert-danger"><i class="bi bi-x-circle-fill me-2"></i>
+      ${data.tests_passed}/${data.tests_total} test o'tdi (${data.score.toFixed(0)}%)</div>`;
+  }
+  if (data.results) {
+    data.results.forEach((r, i) => {
+      html += `<div class="p-2 rounded-2 mb-2 ${r.passed ? 'bg-success' : 'bg-danger'} bg-opacity-10 border ${r.passed ? 'border-success' : 'border-danger'}">
+        <div class="d-flex justify-content-between"><span class="small fw-semibold">Test ${i+1}</span>
+        <span class="badge ${r.passed ? 'bg-success' : 'bg-danger'}">${r.passed ? "O'TDI" : 'XATO'}</span></div>
+        <small class="text-muted">Output: ${r.output || '-'}</small></div>`;
+    });
+  }
+  document.getElementById("outputContent").innerHTML = html;
+  if (data.passed) setTimeout(() => location.reload(), 2000);
+}
+
+function getCsrf() {
+  return document.cookie.split(";").find(c => c.trim().startsWith("csrftoken="))?.split("=")[1] || "";
+}
+</script>
+{% endblock %}

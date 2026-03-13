@@ -1,0 +1,414 @@
+{% extends "base.html" %}
+{% block title %}O'yin Markazi — CodeLearn{% endblock %}
+{% block extra_css %}
+<style>
+/* ── Hero ── */
+.hero-section {
+  background: linear-gradient(135deg,#0f0c29,#302b63,#24243e);
+  border-radius:20px; padding:48px 32px; text-align:center;
+  margin-bottom:36px; position:relative; overflow:hidden;
+}
+.hero-section::before {
+  content:''; position:absolute; inset:0;
+  background:url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.03'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+}
+/* ── Karta ── */
+.game-card {
+  background:linear-gradient(145deg,#1a1a2e,#16213e);
+  border:1px solid rgba(255,255,255,0.08);
+  border-radius:16px; padding:24px 20px;
+  transition:all 0.3s cubic-bezier(.4,2,.6,1);
+  cursor:pointer; height:100%; position:relative; overflow:hidden;
+}
+.game-card::after {
+  content:''; position:absolute; bottom:0; left:0; right:0;
+  height:3px; border-radius:0 0 16px 16px;
+  transition:opacity 0.3s; opacity:0;
+}
+.game-card:hover { transform:translateY(-7px); border-color:rgba(255,255,255,0.18); box-shadow:0 18px 50px rgba(0,0,0,0.5); }
+.game-card:hover::after { opacity:1; }
+.card-js::after    { background:linear-gradient(90deg,#f7df1e,#e8c900); }
+.card-html::after  { background:linear-gradient(90deg,#e44d26,#f16529); }
+.card-calc::after  { background:linear-gradient(90deg,#4CAF50,#45a049); }
+.card-py::after    { background:linear-gradient(90deg,#3776ab,#4dabf7); }
+.card-blocks::after{ background:linear-gradient(90deg,#a855f7,#7c3aed); }
+.card-puzzle::after{ background:linear-gradient(90deg,#ffc107,#ff9800); }
+.card-memory::after{ background:linear-gradient(90deg,#06b6d4,#0284c7); }
+.card-loop::after  { background:linear-gradient(90deg,#10b981,#059669); }
+.card-bug::after   { background:linear-gradient(90deg,#ef4444,#dc2626); }
+
+.lang-badge {
+  display:inline-flex; align-items:center; gap:6px;
+  padding:4px 12px; border-radius:20px;
+  font-size:0.72rem; font-weight:700; margin-bottom:10px;
+}
+.badge-js    { background:rgba(247,223,30,0.15);  color:#f7df1e;  border:1px solid rgba(247,223,30,0.3); }
+.badge-html  { background:rgba(228,77,38,0.15);   color:#f16529;  border:1px solid rgba(228,77,38,0.3); }
+.badge-css   { background:rgba(38,77,228,0.15);   color:#60a5fa;  border:1px solid rgba(38,77,228,0.3); }
+.badge-py    { background:rgba(55,118,171,0.15);  color:#4dabf7;  border:1px solid rgba(55,118,171,0.3); }
+.badge-multi { background:rgba(168,85,247,0.15);  color:#c084fc;  border:1px solid rgba(168,85,247,0.3); }
+.badge-logic { background:rgba(6,182,212,0.15);   color:#22d3ee;  border:1px solid rgba(6,182,212,0.3); }
+.badge-debug { background:rgba(239,68,68,0.15);   color:#f87171;  border:1px solid rgba(239,68,68,0.3); }
+
+.game-icon { font-size:2.6rem; margin-bottom:12px; display:block; }
+.xp-tag {
+  background:rgba(255,193,7,0.15); color:#fbbf24;
+  border:1px solid rgba(255,193,7,0.3);
+  border-radius:20px; padding:3px 10px;
+  font-size:0.77rem; font-weight:700;
+}
+.play-btn {
+  width:100%; padding:10px; font-weight:700;
+  font-size:0.9rem; border-radius:10px; border:none;
+  transition:all 0.2s; margin-top:14px;
+}
+
+/* ── Personal best badge ── */
+.pb-badge {
+  position:absolute; top:12px; right:12px;
+  background:rgba(255,215,0,0.15); border:1px solid rgba(255,215,0,0.4);
+  border-radius:8px; padding:3px 8px;
+  font-size:0.68rem; color:#fbbf24; font-weight:700;
+}
+
+/* ── Top players ── */
+.top-player {
+  display:flex; align-items:center; gap:12px;
+  padding:10px 14px; border-radius:10px;
+  background:rgba(255,255,255,0.03);
+  border:1px solid rgba(255,255,255,0.06);
+  transition:background 0.2s;
+}
+.top-player:hover { background:rgba(255,255,255,0.06); }
+.rank-num {
+  font-size:1.1rem; font-weight:800; min-width:28px; text-align:center;
+}
+.rank-1 { color:#ffd700; }
+.rank-2 { color:#c0c0c0; }
+.rank-3 { color:#cd7f32; }
+.rank-other { color:#6b7280; }
+
+/* ── Tournament section ── */
+.tournament-banner {
+  background:linear-gradient(135deg,#1e0a3c,#3b0764,#1e0a3c);
+  border:1px solid rgba(168,85,247,0.35);
+  border-radius:16px; padding:28px 24px;
+  position:relative; overflow:hidden;
+}
+.tournament-banner::before {
+  content:''; position:absolute; inset:0;
+  background:radial-gradient(ellipse at 70% 50%, rgba(168,85,247,0.12) 0%, transparent 70%);
+}
+
+.stats-row {
+  background:rgba(255,255,255,0.03);
+  border:1px solid rgba(255,255,255,0.06);
+  border-radius:12px; padding:18px 22px;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container py-4" style="max-width:1200px">
+
+  <!-- Hero -->
+  <div class="hero-section">
+    <div style="font-size:3.2rem;margin-bottom:10px">🎮</div>
+    <h1 class="fw-bold mb-2" style="font-size:2rem">O'yin Orqali Dasturlashni O'rgan</h1>
+    <p class="text-muted mb-3" style="max-width:520px;margin:0 auto">
+      JavaScript, HTML, CSS, Python — barcha tillarni o'yin orqali o'rganing.
+      Musobaqa rejimida o'ynab, reyting jadvalida yuqoriga chiqing!
+    </p>
+    <div class="d-flex justify-content-center gap-2 flex-wrap">
+      <span class="badge bg-success px-3 py-2"><i class="bi bi-people me-1"></i>Barcha darajalar</span>
+      <span class="badge bg-warning text-dark px-3 py-2"><i class="bi bi-lightning me-1"></i>XP Yig'</span>
+      <span class="badge bg-info text-dark px-3 py-2"><i class="bi bi-trophy me-1"></i>Musobaqa</span>
+    </div>
+  </div>
+
+  <div class="row g-4">
+    <!-- ── O'yinlar (sol) ── -->
+    <div class="col-lg-8">
+
+      <!-- Mantiqiy O'yinlar -->
+      <h6 class="text-muted mb-3 fw-semibold text-uppercase" style="letter-spacing:.08em">
+        <i class="bi bi-puzzle me-2 text-warning"></i>Mantiqiy O'yinlar
+      </h6>
+      <div class="row g-3 mb-4">
+
+        <!-- Kod Yig'uvchi -->
+        <div class="col-sm-6 col-md-4">
+          <div class="game-card card-puzzle">
+            {% if user_bests.puzzle %}<span class="pb-badge">🏅 {{ user_bests.puzzle }} ball</span>{% endif %}
+            <span class="lang-badge badge-multi"><i class="bi bi-puzzle me-1"></i>Logika</span>
+            <span class="game-icon">🧩</span>
+            <h6 class="fw-bold mb-1">Kod Yig'uvchi</h6>
+            <p class="text-muted" style="font-size:.8rem">Kod bloklarini to'g'ri tartibda joylashtir. 5 daraja.</p>
+            <div class="d-flex justify-content-between align-items-center">
+              <span class="xp-tag">+50 XP</span>
+              <span class="text-muted" style="font-size:.75rem"><i class="bi bi-bar-chart me-1"></i>Oson</span>
+            </div>
+            <a href="{% url 'game_puzzle' %}" class="play-btn btn btn-warning">
+              <i class="bi bi-play-fill me-1"></i>O'ynash
+            </a>
+          </div>
+        </div>
+
+        <!-- Xotira Kartalar -->
+        <div class="col-sm-6 col-md-4">
+          <div class="game-card card-memory">
+            {% if user_bests.memory %}<span class="pb-badge">🏅 {{ user_bests.memory }} ball</span>{% endif %}
+            <span class="lang-badge badge-logic"><i class="bi bi-grid me-1"></i>Xotira</span>
+            <span class="game-icon">🃏</span>
+            <h6 class="fw-bold mb-1">Xotira Kartalar</h6>
+            <p class="text-muted" style="font-size:.8rem">Atama va ta'riflarni juftlashtir. 90 soniya!</p>
+            <div class="d-flex justify-content-between align-items-center">
+              <span class="xp-tag">+25 XP</span>
+              <span class="text-muted" style="font-size:.75rem"><i class="bi bi-stopwatch me-1"></i>Vaqtli</span>
+            </div>
+            <a href="{% url 'game_memory' %}" class="play-btn btn btn-info text-dark">
+              <i class="bi bi-play-fill me-1"></i>O'ynash
+            </a>
+          </div>
+        </div>
+
+        <!-- Bug Ovchi -->
+        <div class="col-sm-6 col-md-4">
+          <div class="game-card card-bug">
+            {% if user_bests.bugfinder %}<span class="pb-badge">🏅 {{ user_bests.bugfinder }} ball</span>{% endif %}
+            <span class="lang-badge badge-debug"><i class="bi bi-bug me-1"></i>Debug</span>
+            <span class="game-icon">🐛</span>
+            <h6 class="fw-bold mb-1">Bug Ovchi</h6>
+            <p class="text-muted" style="font-size:.8rem">Koddagi xato qatorni toping. 6 daraja.</p>
+            <div class="d-flex justify-content-between align-items-center">
+              <span class="xp-tag">+40 XP</span>
+              <span class="text-muted" style="font-size:.75rem"><i class="bi bi-bar-chart me-1"></i>O'rta</span>
+            </div>
+            <a href="{% url 'game_bugfinder' %}" class="play-btn btn btn-danger">
+              <i class="bi bi-play-fill me-1"></i>O'ynash
+            </a>
+          </div>
+        </div>
+
+        <!-- Loop Simulyator -->
+        <div class="col-sm-6 col-md-4">
+          <div class="game-card card-loop">
+            {% if user_bests.loop %}<span class="pb-badge">🏅 {{ user_bests.loop }} ball</span>{% endif %}
+            <span class="lang-badge badge-py"><i class="bi bi-arrow-repeat me-1"></i>Python</span>
+            <span class="game-icon">🔄</span>
+            <h6 class="fw-bold mb-1">Loop Simulyator</h6>
+            <p class="text-muted" style="font-size:.8rem">Kodni o'qib, nima chiqishini taxmin qiling. 8 savol.</p>
+            <div class="d-flex justify-content-between align-items-center">
+              <span class="xp-tag">+35 XP</span>
+              <span class="text-muted" style="font-size:.75rem"><i class="bi bi-bar-chart me-1"></i>O'rta</span>
+            </div>
+            <a href="{% url 'game_loop' %}" class="play-btn btn btn-success">
+              <i class="bi bi-play-fill me-1"></i>O'ynash
+            </a>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Qurilish O'yinlar -->
+      <h6 class="text-muted mb-3 fw-semibold text-uppercase" style="letter-spacing:.08em">
+        <i class="bi bi-hammer me-2 text-info"></i>Loyiha O'yinlar
+      </h6>
+      <div class="row g-3 mb-4">
+
+        <!-- JS Maydoni -->
+        <div class="col-sm-6 col-md-4">
+          <div class="game-card card-js">
+            {% if user_bests.js %}<span class="pb-badge">🏅 {{ user_bests.js }} ball</span>{% endif %}
+            <span class="lang-badge badge-js"><i class="bi bi-lightning me-1"></i>JavaScript</span>
+            <span class="game-icon">⚡</span>
+            <h6 class="fw-bold mb-1">JS Maydoni</h6>
+            <p class="text-muted" style="font-size:.8rem">JS kodni yozing, natijasini ko'ring. Alert, loop, if-else!</p>
+            <div class="d-flex justify-content-between align-items-center">
+              <span class="xp-tag">+50 XP</span>
+              <span class="text-muted" style="font-size:.75rem"><i class="bi bi-bar-chart me-1"></i>Oson</span>
+            </div>
+            <a href="{% url 'game_js' %}" class="play-btn btn btn-warning">
+              <i class="bi bi-play-fill me-1"></i>O'ynash
+            </a>
+          </div>
+        </div>
+
+        <!-- HTML Builder -->
+        <div class="col-sm-6 col-md-4">
+          <div class="game-card card-html">
+            {% if user_bests.html %}<span class="pb-badge">🏅 {{ user_bests.html }} ball</span>{% endif %}
+            <div class="d-flex gap-1 mb-2">
+              <span class="lang-badge badge-html" style="margin-bottom:0">HTML</span>
+              <span class="lang-badge badge-css" style="margin-bottom:0">CSS</span>
+            </div>
+            <span class="game-icon">🎨</span>
+            <h6 class="fw-bold mb-1">Veb-sahifa Qur</h6>
+            <p class="text-muted" style="font-size:.8rem">HTML+CSS yozib, real-time sahifa yarating.</p>
+            <div class="d-flex justify-content-between align-items-center">
+              <span class="xp-tag">+40 XP</span>
+              <span class="text-muted" style="font-size:.75rem"><i class="bi bi-bar-chart me-1"></i>Boshlang'ich</span>
+            </div>
+            <a href="{% url 'game_html' %}" class="play-btn btn btn-danger">
+              <i class="bi bi-play-fill me-1"></i>O'ynash
+            </a>
+          </div>
+        </div>
+
+        <!-- Kalkulyator -->
+        <div class="col-sm-6 col-md-4">
+          <div class="game-card card-calc">
+            {% if user_bests.calculator %}<span class="pb-badge">🏅 {{ user_bests.calculator }} ball</span>{% endif %}
+            <span class="lang-badge badge-multi"><i class="bi bi-cpu me-1"></i>Loyiha</span>
+            <span class="game-icon">🧮</span>
+            <h6 class="fw-bold mb-1">Kalkulyator Qur</h6>
+            <p class="text-muted" style="font-size:.8rem">HTML → CSS → JS bilan kalkulyator yasang!</p>
+            <div class="d-flex justify-content-between align-items-center">
+              <span class="xp-tag">+80 XP</span>
+              <span class="text-muted" style="font-size:.75rem"><i class="bi bi-star me-1"></i>Mini-loyiha</span>
+            </div>
+            <a href="{% url 'game_calculator' %}" class="play-btn btn btn-success">
+              <i class="bi bi-play-fill me-1"></i>Boshlash
+            </a>
+          </div>
+        </div>
+
+        <!-- Python Viktorina -->
+        <div class="col-sm-6 col-md-4">
+          <div class="game-card card-py">
+            {% if user_bests.python %}<span class="pb-badge">🏅 {{ user_bests.python }} ball</span>{% endif %}
+            <span class="lang-badge badge-py"><i class="bi bi-snake me-1"></i>Python</span>
+            <span class="game-icon">🐍</span>
+            <h6 class="fw-bold mb-1">Python Viktorina</h6>
+            <p class="text-muted" style="font-size:.8rem">Kodni o'qib nima chiqishini toping. O'zgaruvchi, tsikl!</p>
+            <div class="d-flex justify-content-between align-items-center">
+              <span class="xp-tag">+35 XP</span>
+              <span class="text-muted" style="font-size:.75rem"><i class="bi bi-bar-chart me-1"></i>O'rta</span>
+            </div>
+            <a href="{% url 'game_python' %}" class="play-btn btn btn-primary">
+              <i class="bi bi-play-fill me-1"></i>O'ynash
+            </a>
+          </div>
+        </div>
+
+        <!-- Kod Bloklari -->
+        <div class="col-sm-6 col-md-4">
+          <div class="game-card card-blocks">
+            {% if user_bests.blocks %}<span class="pb-badge">🏅 {{ user_bests.blocks }} ball</span>{% endif %}
+            <span class="lang-badge badge-multi"><i class="bi bi-puzzle me-1"></i>Ko'p Til</span>
+            <span class="game-icon">🧩</span>
+            <h6 class="fw-bold mb-1">Kod Bloklari</h6>
+            <p class="text-muted" style="font-size:.8rem">Bloklarni to'g'ri tartibda qo'y. Python, JS, HTML!</p>
+            <div class="d-flex justify-content-between align-items-center">
+              <span class="xp-tag">+30 XP</span>
+              <span class="text-muted" style="font-size:.75rem"><i class="bi bi-bar-chart me-1"></i>Boshlang'ich</span>
+            </div>
+            <a href="{% url 'game_blocks' %}" class="play-btn btn" style="background:#a855f7;color:#fff">
+              <i class="bi bi-play-fill me-1"></i>O'ynash
+            </a>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Statistika -->
+      <div class="stats-row d-flex gap-4 flex-wrap">
+        <div><i class="bi bi-controller text-warning me-2"></i><strong>9</strong> <span class="text-muted small">ta o'yin</span></div>
+        <div><i class="bi bi-lightning text-success me-2"></i><strong>435</strong> <span class="text-muted small">max XP</span></div>
+        <div><i class="bi bi-translate text-info me-2"></i><strong>3</strong> <span class="text-muted small">dasturlash tili</span></div>
+        <div><i class="bi bi-trophy text-danger me-2"></i><strong>Musobaqa</strong> <span class="text-muted small">rejimi mavjud</span></div>
+      </div>
+    </div>
+
+    <!-- ── O'ng panel: Leaderboard ── -->
+    <div class="col-lg-4">
+
+      <!-- Top O'yinchilar -->
+      <div class="gc-card p-4 rounded-4 mb-4">
+        <h6 class="fw-bold mb-3">
+          <i class="bi bi-trophy-fill text-warning me-2"></i>Top O'yinchilar
+        </h6>
+        {% if top_players %}
+          <div class="d-flex flex-column gap-2">
+            {% for p in top_players %}
+            <div class="top-player">
+              <span class="rank-num">
+                {% if forloop.counter == 1 %}🥇{% elif forloop.counter == 2 %}🥈{% elif forloop.counter == 3 %}🥉{% else %}{{ forloop.counter }}{% endif %}
+              </span>
+              <div class="flex-grow-1">
+                <div class="fw-semibold" style="font-size:.9rem">{{ p.user__username }}</div>
+                <div class="text-muted" style="font-size:.75rem">{{ p.user__level }}</div>
+              </div>
+              <span class="badge bg-warning text-dark">{{ p.total|default:0 }} XP</span>
+            </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <div class="text-center text-muted py-4">
+            <i class="bi bi-trophy display-6 d-block mb-2 opacity-25"></i>
+            <small>Hali natijalar yo'q. Birinchi bo'ling!</small>
+          </div>
+        {% endif %}
+        <a href="{% url 'leaderboard' %}" class="btn btn-outline-warning btn-sm w-100 mt-3">
+          <i class="bi bi-list-ol me-1"></i>Umumiy Reyting
+        </a>
+      </div>
+
+      <!-- Musobaqa Banner -->
+      <div class="tournament-banner mb-4">
+        <div class="position-relative">
+          <div class="d-flex align-items-center gap-2 mb-2">
+            <span style="font-size:1.6rem">🏆</span>
+            <h6 class="fw-bold mb-0 text-white">Musobaqa Rejimi</h6>
+            <span class="badge bg-danger ms-auto" style="font-size:.65rem">YANGI</span>
+          </div>
+          <p class="text-muted small mb-3">
+            Eng yaxshi natijalaring reyting jadvalida saqlanadi. Har bir o'yinda yuqori ball to'plab 
+            <strong class="text-warning">🥇 1-o'rinni</strong> egallang!
+          </p>
+          <div class="d-flex gap-2">
+            <a href="{% url 'game_puzzle' %}" class="btn btn-sm fw-bold" style="background:#7c3aed;color:#fff;flex:1">
+              <i class="bi bi-play-fill me-1"></i>Boshlash
+            </a>
+            <a href="{% url 'leaderboard' %}" class="btn btn-sm btn-outline-light">
+              <i class="bi bi-list-ol"></i>
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Shaxsiy rekordlar -->
+      <div class="gc-card p-4 rounded-4">
+        <h6 class="fw-bold mb-3">
+          <i class="bi bi-person-check-fill text-info me-2"></i>Shaxsiy Rekordlarim
+        </h6>
+        <div class="d-flex flex-column gap-2">
+          {% with games=user_bests.items %}
+          {% for gid, best in games %}
+          {% if best > 0 %}
+          <div class="d-flex justify-content-between align-items-center px-2 py-1 rounded" style="background:rgba(255,255,255,0.03)">
+            <span class="small text-muted">
+              {% if gid == 'puzzle' %}🧩 Kod Yig'uvchi
+              {% elif gid == 'memory' %}🃏 Xotira
+              {% elif gid == 'bugfinder' %}🐛 Bug Ovchi
+              {% elif gid == 'loop' %}🔄 Loop
+              {% elif gid == 'js' %}⚡ JS
+              {% elif gid == 'html' %}🎨 HTML
+              {% elif gid == 'calculator' %}🧮 Kalkulyator
+              {% elif gid == 'python' %}🐍 Python
+              {% elif gid == 'blocks' %}🧩 Bloklar
+              {% endif %}
+            </span>
+            <span class="badge bg-warning text-dark">{{ best }}</span>
+          </div>
+          {% endif %}
+          {% endfor %}
+          {% endwith %}
+
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+{% endblock %}

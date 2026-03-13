@@ -1,0 +1,418 @@
+{% extends "base.html" %}
+{% block title %}Kod Yig'uvchi — GameCode{% endblock %}
+{% block extra_css %}
+<style>
+.block-item {
+  background:rgba(30,30,60,0.9); border:2px solid rgba(255,193,7,0.3);
+  border-radius:8px; padding:10px 16px; cursor:grab;
+  font-family:'Fira Code',monospace; font-size:0.88rem;
+  transition:all 0.2s; user-select:none; color:#e2e8f0;
+}
+.block-item:hover { border-color:rgba(255,193,7,0.7); background:rgba(40,40,80,0.95); }
+.block-item.dragging { opacity:0.4; cursor:grabbing; }
+
+.drop-zone {
+  min-height:52px; border:2px dashed rgba(255,193,7,0.25);
+  border-radius:8px; background:rgba(0,0,0,0.2);
+  transition:all 0.2s; display:flex; align-items:center; padding:8px;
+}
+.drop-zone.drag-over { border-color:rgba(255,193,7,0.8); background:rgba(255,193,7,0.05); }
+.drop-zone .placed {
+  background:rgba(255,193,7,0.15); border:1px solid rgba(255,193,7,0.4);
+  border-radius:6px; padding:8px 14px; font-family:'Fira Code',monospace;
+  font-size:0.88rem; width:100%; cursor:pointer;
+}
+.level-btn { transition:all 0.2s; }
+.level-btn.active { background:rgba(255,193,7,0.2); border-color:#ffc107!important; color:#ffc107; }
+.result-line {
+  font-family:'Fira Code',monospace; padding:6px 12px;
+  border-radius:4px; margin-bottom:4px; font-size:0.88rem;
+}
+.correct-line { background:rgba(34,197,94,0.15); border-left:3px solid #22c55e; }
+.wrong-line   { background:rgba(239,68,68,0.15);  border-left:3px solid #ef4444; }
+
+/* ── Leaderboard panel ── */
+.lb-row { display:flex; align-items:center; gap:10px; padding:8px 10px; border-radius:8px; }
+.lb-row:hover { background:rgba(255,255,255,0.04); }
+.lb-rank { font-weight:800; font-size:1rem; min-width:26px; text-align:center; }
+
+/* ── Score bar ── */
+.score-pill {
+  background:linear-gradient(90deg,rgba(255,193,7,0.2),rgba(255,193,7,0.05));
+  border:1px solid rgba(255,193,7,0.3); border-radius:12px;
+  padding:6px 16px; display:inline-flex; align-items:center; gap:8px;
+}
+
+#confetti-container { position:fixed; top:0; left:0; width:100%; height:100%; pointer-events:none; z-index:9999; }
+.confetti { position:absolute; width:10px; height:10px; top:-10px; animation:fall linear forwards; }
+@keyframes fall { to { transform:translateY(110vh) rotate(720deg); opacity:0; } }
+
+/* new-record pulse */
+@keyframes pulse { 0%,100%{box-shadow:0 0 0 0 rgba(255,215,0,0.5)} 50%{box-shadow:0 0 0 10px rgba(255,215,0,0)} }
+.new-record-anim { animation:pulse 1s ease 3; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div id="confetti-container"></div>
+<div class="container py-4" style="max-width:1100px">
+
+  <!-- Header -->
+  <div class="d-flex align-items-center gap-3 mb-4">
+    <a href="{% url 'games_hub' %}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left"></i></a>
+    <div>
+      <h3 class="mb-0">🧩 Kod Yig'uvchi</h3>
+      <small class="text-muted">Kod bloklarini to'g'ri tartibda joylashtiring</small>
+    </div>
+    <div class="ms-auto d-flex gap-3 align-items-center flex-wrap">
+      <div class="score-pill">
+        <i class="bi bi-stopwatch text-warning"></i>
+        <span id="timerDisplay" class="text-warning fw-bold">00:00</span>
+      </div>
+      <span class="badge bg-warning text-dark fs-6" id="scoreDisplay">0 / 0</span>
+    </div>
+  </div>
+
+  <div class="row g-4">
+    <!-- ── Asosiy o'yin qismi ── -->
+    <div class="col-lg-8">
+      <!-- Level selector -->
+      <div class="d-flex gap-2 mb-4 flex-wrap" id="levelSelector">
+        <span class="text-muted me-2 align-self-center small">Daraja:</span>
+      </div>
+
+      <div class="row g-3">
+        <div class="col-md-5">
+          <div class="gc-card p-3 rounded-4">
+            <h6 class="text-muted mb-3"><i class="bi bi-grid-3x3-gap me-2"></i>Kod bloklari</h6>
+            <div id="sourceBlocks" class="d-flex flex-column gap-2"></div>
+          </div>
+        </div>
+        <div class="col-md-7">
+          <div class="gc-card p-3 rounded-4">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+              <h6 class="text-muted mb-0"><i class="bi bi-code-square me-2"></i>Bu yerga joylashtiring</h6>
+              <div class="d-flex gap-2">
+                <button class="btn btn-sm btn-outline-secondary" onclick="resetLevel()"><i class="bi bi-arrow-counterclockwise"></i></button>
+                <button class="btn btn-sm btn-warning fw-bold" onclick="checkAnswer()"><i class="bi bi-check-lg me-1"></i>Tekshir</button>
+              </div>
+            </div>
+            <div class="p-3 rounded-3 mb-3" style="background:rgba(255,193,7,0.07);border:1px solid rgba(255,193,7,0.2)">
+              <small class="text-warning fw-semibold"><i class="bi bi-lightbulb me-1"></i>Vazifa: </small>
+              <small id="taskDesc" class="text-light"></small>
+            </div>
+            <div id="dropZones" class="d-flex flex-column gap-2"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Result feedback -->
+      <div class="gc-card p-4 rounded-4 mt-3" id="resultCard" style="display:none">
+        <h5 id="resultTitle" class="mb-3"></h5>
+        <div id="resultLines"></div>
+        <div class="d-flex gap-2 mt-3">
+          <button class="btn btn-warning" id="nextLvlBtn" onclick="nextLevel()">Keyingi daraja <i class="bi bi-arrow-right ms-1"></i></button>
+          <button class="btn btn-outline-secondary" onclick="resetLevel()"><i class="bi bi-arrow-repeat me-1"></i>Qayta</button>
+        </div>
+      </div>
+
+      <!-- Final card -->
+      <div class="gc-card p-5 rounded-4 mt-3 text-center" id="finalCard" style="display:none">
+        <div class="display-3 mb-3" id="finalEmoji">🏆</div>
+        <h4 id="finalTitle" class="mb-2"></h4>
+        <p id="finalDesc" class="text-muted mb-3"></p>
+        <div class="badge bg-warning text-dark fs-5 mb-3" id="finalXP"></div>
+        <div id="newRecordBadge" style="display:none" class="alert alert-warning py-2 mb-3 new-record-anim">
+          🎉 Yangi shaxsiy rekord!
+        </div>
+        <button class="btn btn-warning btn-lg fw-bold px-5" onclick="restartGame()">
+          <i class="bi bi-arrow-repeat me-2"></i>Qayta o'ynash
+        </button>
+      </div>
+    </div>
+
+    <!-- ── Leaderboard panel ── -->
+    <div class="col-lg-4">
+      <div class="gc-card p-4 rounded-4 sticky-top" style="top:80px">
+        <h6 class="fw-bold mb-1"><i class="bi bi-trophy-fill text-warning me-2"></i>Reyting</h6>
+        <small class="text-muted d-block mb-3">Eng yaxshi natijalar</small>
+
+        <!-- Personal best -->
+        <div class="mb-3 p-3 rounded-3" style="background:rgba(255,193,7,0.07);border:1px solid rgba(255,193,7,0.2)">
+          <div class="d-flex justify-content-between align-items-center">
+            <span class="small text-muted">Shaxsiy rekord:</span>
+            <span class="fw-bold text-warning" id="personalBest">{{ personal_best.score|default:0 }} ball</span>
+          </div>
+        </div>
+
+        <!-- Leaderboard -->
+        <div id="leaderboardList">
+          {% if leaderboard %}
+            {% for entry in leaderboard %}
+            <div class="lb-row">
+              <span class="lb-rank {% if forloop.counter == 1 %}text-warning{% elif forloop.counter == 2 %}text-secondary{% elif forloop.counter == 3 %}" style="color:#cd7f32{% else %}text-muted{% endif %}">
+                {% if forloop.counter == 1 %}🥇{% elif forloop.counter == 2 %}🥈{% elif forloop.counter == 3 %}🥉{% else %}{{ forloop.counter }}{% endif %}
+              </span>
+              <div class="flex-grow-1">
+                <div class="small fw-semibold">{{ entry.user__username }}</div>
+                <div class="text-muted" style="font-size:.72rem">{{ entry.user__level }}</div>
+              </div>
+              <span class="badge bg-warning text-dark">{{ entry.best }}</span>
+            </div>
+            {% endfor %}
+          {% else %}
+            <div class="text-center text-muted py-4">
+              <i class="bi bi-trophy display-6 d-block mb-2 opacity-25"></i>
+              <small>Birinchi bo'ling!</small>
+            </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% block extra_js %}
+<script>
+const GAME_ID = 'puzzle';
+const CSRF_TOKEN = '{{ csrf_token }}';
+const LEVELS = [
+  { title:"1-daraja: Salom dunyo!", task:"Python'da 'Salom, Dunyo!' chiqaruvchi dastur tuzing.",
+    blocks:["print('Salom, Dunyo!')","x = 10","if True:","    pass","def hello():"],
+    answer:["print('Salom, Dunyo!')"], xp:10 },
+  { title:"2-daraja: Ikki son yig'indisi", task:"a=5, b=3 o'zgaruvchilarni e'lon qil, keyin ularni qo'shib chiqar.",
+    blocks:["print(a + b)","a = 5","b = 3","a = b","print(a - b)","return a"],
+    answer:["a = 5","b = 3","print(a + b)"], xp:15 },
+  { title:"3-daraja: For tsikl", task:"1 dan 3 gacha (3 bilan) sonlarni chiqaruvchi for tsikl tuzing.",
+    blocks:["for i in range(1, 4):","while True:","    print(i)","    i += 1","print(i)","    break"],
+    answer:["for i in range(1, 4):","    print(i)"], xp:20 },
+  { title:"4-daraja: Funksiya", task:"Ikki sonni qabul qilib ko'paytmasini qaytaruvchi funksiya yozing.",
+    blocks:["def ko'paytir(a, b):","    return a * b","print(ko'paytir(3, 4))","return a + b","def sum(a):","    pass"],
+    answer:["def ko'paytir(a, b):","    return a * b","print(ko'paytir(3, 4))"], xp:25 },
+  { title:"5-daraja: If-Else shart", task:"n=7 bo'lsa, u toq yoki juft ekanligini tekshirib chiqaring.",
+    blocks:["n = 7","if n % 2 == 0:",'    print("Juft")',"else:",'    print("Toq")',"if n > 0:","    return n"],
+    answer:["n = 7","if n % 2 == 0:",'    print("Juft")',"else:",'    print("Toq")'], xp:30 }
+];
+
+const MAX_SCORE = LEVELS.length;
+
+let currentLevel = 0, score = 0, totalXp = 0;
+let placements = [];
+let startTime = null, timerInterval = null;
+
+// ── Timer ──────────────────────────────────────────
+function startTimer() {
+  startTime = Date.now();
+  clearInterval(timerInterval);
+  timerInterval = setInterval(() => {
+    const elapsed = Math.floor((Date.now() - startTime) / 1000);
+    const m = String(Math.floor(elapsed/60)).padStart(2,'0');
+    const s = String(elapsed%60).padStart(2,'0');
+    document.getElementById('timerDisplay').textContent = `${m}:${s}`;
+  }, 500);
+}
+function stopTimer() {
+  clearInterval(timerInterval);
+  return startTime ? (Date.now() - startTime) / 1000 : 0;
+}
+
+function initLevel(idx) {
+  const lvl = LEVELS[idx];
+  placements = new Array(lvl.answer.length).fill(null);
+  document.getElementById('taskDesc').textContent = lvl.task;
+  document.getElementById('resultCard').style.display = 'none';
+  document.getElementById('finalCard').style.display = 'none';
+
+  const shuffled = [...lvl.blocks].sort(() => Math.random() - 0.5);
+  const src = document.getElementById('sourceBlocks');
+  src.innerHTML = '';
+  shuffled.forEach(blk => {
+    const el = document.createElement('div');
+    el.className = 'block-item';
+    el.textContent = blk; el.draggable = true; el.dataset.value = blk;
+    el.addEventListener('dragstart', onDragStart);
+    el.addEventListener('touchstart', onTouchStart, {passive:true});
+    src.appendChild(el);
+  });
+
+  const dz = document.getElementById('dropZones');
+  dz.innerHTML = '';
+  lvl.answer.forEach((_, i) => {
+    const zone = document.createElement('div');
+    zone.className = 'drop-zone'; zone.dataset.index = i;
+    zone.innerHTML = `<span class="text-muted small ps-2">${i+1}.</span>`;
+    zone.addEventListener('dragover', onDragOver);
+    zone.addEventListener('drop', onDrop);
+    zone.addEventListener('dragleave', e => zone.classList.remove('drag-over'));
+    dz.appendChild(zone);
+  });
+  updateScore();
+}
+
+let draggedValue = null, draggedEl = null;
+function onDragStart(e) {
+  draggedValue = e.target.dataset.value; draggedEl = e.target;
+  setTimeout(() => e.target.classList.add('dragging'), 0);
+}
+function onDragOver(e) { e.preventDefault(); e.currentTarget.classList.add('drag-over'); }
+function onDrop(e) {
+  e.preventDefault();
+  const zone = e.currentTarget; zone.classList.remove('drag-over');
+  const idx = parseInt(zone.dataset.index);
+  if (placements[idx]) addBackToSource(placements[idx]);
+  placements[idx] = draggedValue;
+  if (draggedEl) { draggedEl.classList.remove('dragging'); draggedEl.remove(); }
+  zone.innerHTML = `<span class="text-muted small ps-2">${idx+1}.</span><div class="placed ms-2" onclick="removeFromZone(${idx})">${draggedValue} <small class="text-muted">(bosing — qaytarish)</small></div>`;
+  draggedValue = null; draggedEl = null;
+}
+
+// Touch support
+let touchEl = null, touchClone = null;
+function onTouchStart(e) {
+  touchEl = e.currentTarget;
+  draggedValue = touchEl.dataset.value;
+  draggedEl = touchEl;
+  touchClone = touchEl.cloneNode(true);
+  touchClone.style.cssText = 'position:fixed;opacity:.7;pointer-events:none;z-index:9999;width:'+touchEl.offsetWidth+'px';
+  document.body.appendChild(touchClone);
+  touchEl.addEventListener('touchmove', onTouchMove, {passive:false});
+  touchEl.addEventListener('touchend', onTouchEnd);
+}
+function onTouchMove(e) {
+  e.preventDefault();
+  const t = e.touches[0];
+  touchClone.style.left = (t.clientX - touchClone.offsetWidth/2) + 'px';
+  touchClone.style.top  = (t.clientY - touchClone.offsetHeight/2) + 'px';
+}
+function onTouchEnd(e) {
+  if (touchClone) { touchClone.remove(); touchClone = null; }
+  const t = e.changedTouches[0];
+  const el = document.elementFromPoint(t.clientX, t.clientY);
+  const zone = el ? el.closest('.drop-zone') : null;
+  if (zone) {
+    const evt = new Event('drop'); evt.preventDefault = ()=>{};
+    zone.dispatchEvent(evt);
+    const idx = parseInt(zone.dataset.index);
+    if (placements[idx]) addBackToSource(placements[idx]);
+    placements[idx] = draggedValue;
+    if (draggedEl) draggedEl.remove();
+    zone.innerHTML = `<span class="text-muted small ps-2">${idx+1}.</span><div class="placed ms-2" onclick="removeFromZone(${idx})">${draggedValue} <small class="text-muted">(bosing — qaytarish)</small></div>`;
+  }
+  draggedValue = null; draggedEl = null;
+}
+
+function removeFromZone(idx) {
+  const val = placements[idx]; if (!val) return;
+  placements[idx] = null; addBackToSource(val);
+  document.querySelectorAll('.drop-zone')[idx].innerHTML = `<span class="text-muted small ps-2">${idx+1}.</span>`;
+}
+function addBackToSource(val) {
+  const src = document.getElementById('sourceBlocks');
+  const el = document.createElement('div');
+  el.className = 'block-item'; el.textContent = val; el.draggable = true; el.dataset.value = val;
+  el.addEventListener('dragstart', onDragStart);
+  el.addEventListener('touchstart', onTouchStart, {passive:true});
+  src.appendChild(el);
+}
+
+function checkAnswer() {
+  const lvl = LEVELS[currentLevel];
+  let correct = 0, html = '';
+  lvl.answer.forEach((ans, i) => {
+    const placed = placements[i];
+    const isOk = placed === ans; if (isOk) correct++;
+    html += `<div class="result-line ${isOk?'correct-line':'wrong-line'}">
+      <i class="bi bi-${isOk?'check-circle-fill text-success':'x-circle-fill text-danger'} me-2"></i>
+      <strong>${i+1}-qator:</strong> ${placed||(\'bo\\\'sh\')} ${isOk?'':'<span class="text-muted ms-2">→ To\'g\'risi: '+ans+'</span>'}
+    </div>`;
+  });
+  const all = correct === lvl.answer.length;
+  const card = document.getElementById('resultCard');
+  card.style.display = 'block';
+  document.getElementById('resultTitle').innerHTML = all
+    ? `🎉 <span class="text-success">Ajoyib! +${lvl.xp} XP</span>`
+    : `🤔 <span class="text-warning">${correct}/${lvl.answer.length} to'g'ri. Qayta urining!</span>`;
+  document.getElementById('resultLines').innerHTML = html;
+  const nextBtn = document.getElementById('nextLvlBtn');
+  if (all) {
+    score++; totalXp += lvl.xp;
+    confetti();
+    nextBtn.style.display = currentLevel < LEVELS.length-1 ? 'inline-block' : 'none';
+    if (currentLevel >= LEVELS.length-1) { setTimeout(showFinal, 800); }
+  } else { nextBtn.style.display = 'none'; }
+  updateScore();
+}
+
+function nextLevel() {
+  if (currentLevel < LEVELS.length-1) {
+    currentLevel++; setActiveLevel(currentLevel); initLevel(currentLevel);
+  }
+}
+function resetLevel() { initLevel(currentLevel); }
+
+async function showFinal() {
+  const timeSec = stopTimer();
+  const pct = Math.round(score / LEVELS.length * 100);
+  const finalXp = Math.round(LEVELS.reduce((s,l)=>s+l.xp,0) * score/LEVELS.length);
+
+  document.getElementById('resultCard').style.display = 'none';
+  document.getElementById('finalCard').style.display = 'block';
+  document.getElementById('finalEmoji').textContent = pct===100?'🏆':pct>=60?'🎉':'📚';
+  document.getElementById('finalTitle').textContent = pct===100?'Mukammal!':pct>=60?'Yaxshi natija!':'Davom eting!';
+  document.getElementById('finalDesc').textContent = `${score}/${LEVELS.length} daraja to'g'ri`;
+  document.getElementById('finalXP').textContent = `+${finalXp} XP`;
+
+  // Score saqlash
+  try {
+    const res = await fetch('/games/api/save-score/', {
+      method:'POST',
+      headers:{'Content-Type':'application/json','X-CSRFToken':CSRF_TOKEN},
+      body: JSON.stringify({game_id:GAME_ID, score, max_score:LEVELS.length, time_sec:timeSec})
+    });
+    const data = await res.json();
+    if (data.is_new_record) document.getElementById('newRecordBadge').style.display = 'block';
+    if (data.leaderboard) updateLeaderboard(data.leaderboard);
+    document.getElementById('personalBest').textContent = Math.max(score, parseInt(document.getElementById('personalBest').textContent)||0) + ' ball';
+  } catch(e) { console.error(e); }
+}
+
+function updateLeaderboard(lb) {
+  const medals = ['🥇','🥈','🥉'];
+  const html = lb.map((e,i) => `
+    <div class="lb-row">
+      <span class="lb-rank">${medals[i]||i+1}</span>
+      <div class="flex-grow-1"><div class="small fw-semibold">${e.user__username}</div><div class="text-muted" style="font-size:.72rem">${e.user__level}</div></div>
+      <span class="badge bg-warning text-dark">${e.best}</span>
+    </div>`).join('');
+  document.getElementById('leaderboardList').innerHTML = html || '<div class="text-center text-muted py-3"><small>Birinchi bo\'ling!</small></div>';
+}
+
+function restartGame() { currentLevel=0; score=0; totalXp=0; setActiveLevel(0); startTimer(); initLevel(0); }
+function updateScore() { document.getElementById('scoreDisplay').textContent=`${score} / ${LEVELS.length}`; }
+function setActiveLevel(idx) { document.querySelectorAll('.level-btn').forEach((b,i)=>b.classList.toggle('active',i===idx)); }
+
+function confetti() {
+  const c = document.getElementById('confetti-container');
+  const colors=['#ffc107','#22c55e','#3b82f6','#ec4899','#f97316'];
+  for(let i=0;i<50;i++){
+    const el=document.createElement('div'); el.className='confetti';
+    el.style.cssText=`left:${Math.random()*100}vw;background:${colors[i%5]};width:${6+Math.random()*8}px;height:${6+Math.random()*8}px;border-radius:${Math.random()>.5?'50%':'2px'};animation-duration:${1.5+Math.random()*2}s;animation-delay:${Math.random()*.5}s;`;
+    c.appendChild(el); setTimeout(()=>el.remove(),4000);
+  }
+}
+
+// Build level buttons
+const sel = document.getElementById('levelSelector');
+LEVELS.forEach((lvl,i) => {
+  const btn = document.createElement('button');
+  btn.className = `btn btn-sm btn-outline-secondary level-btn${i===0?' active':''}`;
+  btn.textContent = `${i+1}-daraja`;
+  btn.onclick = () => { currentLevel=i; setActiveLevel(i); initLevel(i); };
+  sel.appendChild(btn);
+});
+
+startTimer();
+initLevel(0);
+</script>
+{% endblock %}
+{% endblock %}

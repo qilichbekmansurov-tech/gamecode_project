@@ -1,0 +1,77 @@
+{% extends 'base.html' %}
+{% block title %}O'yin Qo'shish{% endblock %}
+{% block content %}
+<div class="page-header" style="display:flex;align-items:center;gap:16px">
+  <a href="{% url 'admin_game_list' %}" style="color:var(--text-secondary);text-decoration:none">← Orqaga</a>
+  <div>
+    <h1 class="page-title">➕ Yangi O'yin Qo'shish</h1>
+    <p class="page-subtitle">O'yin ma'lumotlarini to'ldiring</p>
+  </div>
+</div>
+{% if messages %}{% for m in messages %}<div class="alert alert-error">❌ {{m}}</div>{% endfor %}{% endif %}
+<form method="post" enctype="multipart/form-data">{% csrf_token %}
+<div class="grid-2">
+  <div>
+    <div class="glass-card" style="padding:28px;margin-bottom:24px">
+      <h3 style="font-size:16px;font-weight:600;margin-bottom:20px;color:var(--secondary)">📝 Asosiy Ma'lumotlar</h3>
+      <div class="form-group"><label class="form-label">O'yin nomi *</label><input type="text" name="title" class="form-control" placeholder="Masalan: Python o'zgaruvchilar" required></div>
+      <div class="form-group"><label class="form-label">Tavsif *</label><textarea name="description" class="form-control" placeholder="O'yin haqida qisqacha..." required style="min-height:80px"></textarea></div>
+      <div class="form-group">
+        <label class="form-label">Kategoriya *</label>
+        <select name="category" class="form-control" required>
+          <option value="">-- Tanlang --</option>
+          {% for cat in categories %}<option value="{{ cat.id }}">{{ cat.icon }} {{ cat.name }}</option>{% endfor %}
+        </select>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+        <div class="form-group">
+          <label class="form-label">Qiyinlik</label>
+          <select name="difficulty" class="form-control">
+            <option value="easy">🟢 Oson</option>
+            <option value="medium">🟡 O'rta</option>
+            <option value="hard">🔴 Qiyin</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Dasturlash Tili</label>
+          <select name="language" class="form-control">
+            <option value="python">Python</option>
+            <option value="javascript">JavaScript</option>
+            <option value="html">HTML/CSS</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group"><label class="form-label">Ball Mukofoti</label><input type="number" name="points_reward" class="form-control" value="10" min="1" max="100"></div>
+      <div class="form-group"><label class="form-label">Rasm (ixtiyoriy)</label><input type="file" name="thumbnail" class="form-control" accept="image/*"></div>
+    </div>
+  </div>
+
+  <div>
+    <div class="glass-card" style="padding:28px;margin-bottom:24px">
+      <h3 style="font-size:16px;font-weight:600;margin-bottom:20px;color:var(--primary-light)">🎯 O'yin Kodi</h3>
+      <div class="form-group"><label class="form-label">Topshiriq matn *</label><textarea name="instructions" class="form-control" placeholder="Nima qilish kerakligini tushuntiring..." required style="min-height:100px"></textarea></div>
+      <div class="form-group">
+        <label class="form-label">Kod shabloni (talabaga beriladi)</label>
+        <div class="code-editor-wrapper">
+          <div class="code-editor-header"><div class="code-dots"><div class="code-dot red"></div><div class="code-dot yellow"></div><div class="code-dot green"></div></div><span style="font-size:12px;color:var(--text-secondary)">Template</span></div>
+          <textarea name="code_template" class="code-editor" style="min-height:120px" placeholder="# Talaba shu yerdan boshlaydi&#10;name = "></textarea>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">To'g'ri yechim *</label>
+        <div class="code-editor-wrapper">
+          <div class="code-editor-header"><div class="code-dots"><div class="code-dot red"></div><div class="code-dot yellow"></div><div class="code-dot green"></div></div><span style="font-size:12px;color:var(--success)">Solution</span></div>
+          <textarea name="solution" class="code-editor" style="min-height:120px" placeholder="# To'g'ri yechim" required></textarea>
+        </div>
+      </div>
+      <div class="form-group"><label class="form-label">Maslahatlar (har biri yangi qatorda)</label><textarea name="hints" class="form-control" style="min-height:80px" placeholder="1-maslahat&#10;2-maslahat&#10;3-maslahat"></textarea></div>
+    </div>
+  </div>
+</div>
+
+<div style="display:flex;gap:16px;justify-content:flex-end">
+  <a href="{% url 'admin_game_list' %}" class="btn btn-secondary btn-lg">Bekor qilish</a>
+  <button type="submit" class="btn btn-primary btn-lg">✅ O'yin Qo'shish</button>
+</div>
+</form>
+{% endblock %}

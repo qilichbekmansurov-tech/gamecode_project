@@ -1,0 +1,38 @@
+{% extends 'base.html' %}
+{% block title %}Kategoriyalar{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1 class="page-title">📂 Kategoriyalar Boshqaruvi</h1>
+</div>
+{% if messages %}{% for m in messages %}<div class="alert alert-success">✅ {{m}}</div>{% endfor %}{% endif %}
+<div class="grid-2">
+  <div>
+    <h2 style="font-size:18px;font-weight:600;margin-bottom:16px">Yangi kategoriya</h2>
+    <div class="glass-card" style="padding:28px">
+      <form method="post">{% csrf_token %}
+        <div class="form-group"><label class="form-label">Nomi *</label><input type="text" name="name" class="form-control" placeholder="Masalan: Python asoslari" required></div>
+        <div class="form-group"><label class="form-label">Tavsif</label><textarea name="description" class="form-control" placeholder="Kategoriya haqida..."></textarea></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+          <div class="form-group"><label class="form-label">Emoji belgisi</label><input type="text" name="icon" class="form-control" value="🎮" placeholder="🎮"></div>
+          <div class="form-group"><label class="form-label">Rang</label><input type="color" name="color" class="form-control" value="#6366f1" style="height:44px;padding:4px 8px"></div>
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%">➕ Qo'shish</button>
+      </form>
+    </div>
+  </div>
+  <div>
+    <h2 style="font-size:18px;font-weight:600;margin-bottom:16px">Mavjud kategoriyalar</h2>
+    <div style="display:flex;flex-direction:column;gap:12px">
+      {% for cat in categories %}
+      <div class="glass-card" style="padding:18px 20px;display:flex;align-items:center;gap:14px">
+        <span style="font-size:32px">{{ cat.icon }}</span>
+        <div style="flex:1"><div style="font-weight:600">{{ cat.name }}</div><div style="font-size:12px;color:var(--text-secondary)">{{ cat.game_count }} ta o'yin</div></div>
+        <span class="badge badge-primary">{{ cat.game_count }}</span>
+      </div>
+      {% empty %}
+      <div class="glass-card" style="padding:24px;text-align:center;color:var(--text-secondary)">Hali kategoriyalar yo'q</div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}

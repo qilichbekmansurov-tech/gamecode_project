@@ -1,0 +1,26 @@
+{% extends 'base.html' %}
+{% block title %}Reyting{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1 class="page-title">🏆 Reyting Jadvali</h1>
+  <p class="page-subtitle">Eng yaxshi talabalar ro'yxati</p>
+</div>
+<div class="glass-card" style="overflow:hidden">
+  {% for student in students %}
+  <div class="rank-{{ forloop.counter }}" style="display:flex;align-items:center;gap:16px;padding:18px 24px;border-bottom:1px solid rgba(255,255,255,.04){% if forloop.last %};border-bottom:none{% endif %}">
+    <div class="rank-badge">{{ forloop.counter }}</div>
+    <div class="user-avatar">{{ student.username|first|upper }}</div>
+    <div style="flex:1">
+      <div style="font-size:16px;font-weight:600">{{ student.username }}</div>
+      <div style="font-size:13px;color:var(--text-secondary)">{{ student.full_name }}</div>
+    </div>
+    <div style="text-align:right">
+      <div style="font-size:20px;font-weight:700;color:var(--warning)">{{ student.points }} ⭐</div>
+      <div style="font-size:12px;color:var(--text-secondary)">Daraja {{ student.level }}</div>
+    </div>
+  </div>
+  {% empty %}
+  <div style="padding:48px;text-align:center;color:var(--text-secondary)">Hali reyting yo'q</div>
+  {% endfor %}
+</div>
+{% endblock %}
